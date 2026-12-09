@@ -61,8 +61,18 @@
       "maintainer": "bekuzba <bekuzba@users.noreply.github.com>",
       "synopsis": "Desktop companion for Claude Code",
       "artifactName": "Hive-${version}-${arch}.${ext}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "bekuzba",
+        "repo": "agent-hive"
+      }
+    ]
   },
   "private": true,
-  "homepage": "https://github.com/bekuzba/agent-hive"
+  "homepage": "https://github.com/bekuzba/agent-hive",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

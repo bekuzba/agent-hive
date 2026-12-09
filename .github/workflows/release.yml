@@ -62,6 +62,8 @@ jobs:
             app/dist/*.exe
             app/dist/*.AppImage
             app/dist/*.deb
+            app/dist/latest*.yml
+            app/dist/*.blockmap
           if-no-files-found: error
 
   release:
