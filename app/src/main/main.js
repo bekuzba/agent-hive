@@ -84,7 +84,7 @@ function clampToDisplay(pos) {
 
 // ---------- окно ----------
 
-function windowOptions(bounds) {
+function windowOptions(bounds, { focusable = !IS_WIN } = {}) {
   return {
     ...bounds,
     frame: false,
@@ -98,7 +98,9 @@ function windowOptions(bounds) {
     // macOS: NSPanel — не активирует приложение при клике, виден над полноэкранными окнами.
     type: IS_MAC ? 'panel' : undefined,
     // Windows: не берём фокус, пока пользователь не кликнул в поле ввода.
-    focusable: !IS_WIN,
+    // Windows: иконка не берёт фокус. Панель всегда focusable: переключение setFocusable(true/false) на прозрачном
+    // окне Windows оставляло его в состоянии «наведение работает, клики нет». Без активации её показывает showInactive().
+    focusable,
     acceptFirstMouse: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -126,7 +128,7 @@ function createWindow() {
   win.once('ready-to-show', () => { if (!iconHidden(prefs)) win.showInactive(); });
   win.on('closed', () => { win = null; });
   // Окно панели создаём сразу (скрытым): первое раскрытие без задержки на загрузку.
-  pwin = new BrowserWindow(windowOptions({ x: orbPos.x, y: orbPos.y, width: 360, height: 480 }));
+  pwin = new BrowserWindow(windowOptions({ x: orbPos.x, y: orbPos.y, width: 360, height: 480 }, { focusable: true }));
   setupWindow(pwin, 'panel');
   pwin.on('closed', () => { pwin = null; });
   // «По клику»: потеря фокуса панелью (клик вне неё) закрывает. Клик по иконке обрабатывает dragEnd.
@@ -202,7 +204,6 @@ function expand(reason = 'hover') {
   // «По клику»: фокус на панель, чтобы клик вне её (blur) закрывал. Автораскрытие по вопросу фокус не крадёт.
   if (openedByKey && IS_MAC) app.focus({ steal: true });
   if ((prefs.openMode === 'click' && reason !== 'question') || openedByKey) {
-    if (IS_WIN) pwin.setFocusable(true);
     pwin.focus();
   }
   send('mode', { expanded: true, side: r.side, origin: r.origin, animate: true, kbd: openedByKey });
@@ -217,7 +218,6 @@ function collapse() {
   hoverSince = 0;
   send('mode', { expanded: false });
   state.setPanelOpen(false);
-  if (IS_WIN && pwin) pwin.setFocusable(false);
   // Даём renderer'у проиграть анимацию закрытия, затем прячем окно панели.
   setTimeout(() => {
     if (!pwin || expanded) return;
@@ -574,7 +574,6 @@ function registerIpc() {
   handle('want-focus', () => {
     const w = senderWin || pwin;
     if (!w) return;
-    if (IS_WIN) w.setFocusable(true);
     w.focus();
   });
 
@@ -672,7 +671,6 @@ function registerIpc() {
   handle('pick-folder', async () => {
     modalOpen = true;
     try {
-      if (IS_WIN && pwin) pwin.setFocusable(true);
       const r = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] });
       if (r.canceled || !r.filePaths[0]) return null;
       const dir = r.filePaths[0];
@@ -691,7 +689,7 @@ function registerIpc() {
     if (!fs.existsSync(cwd)) throw new Error('[folder] folder does not exist');
     const res = await platform.launchTerminal(t, cwd, String(prompt || '').slice(0, 8000));
     // Windows: новое консольное окно забирает фокус — возвращаем панели возможность принимать ввод и держим её сверху.
-    if (IS_WIN && pwin && !pwin.isDestroyed() && expanded) { pwin.setFocusable(true); pwin.setAlwaysOnTop(true, 'screen-saver'); pwin.moveTop(); }
+    if (IS_WIN && pwin && !pwin.isDestroyed() && expanded) { pwin.setAlwaysOnTop(true, 'screen-saver'); pwin.moveTop(); }
     prefs.lastDir = cwd;
     prefs.defaultTerminal = t;
     prefs.recentDirs = [cwd, ...prefs.recentDirs.filter((d) => d !== cwd)].slice(0, 10);
