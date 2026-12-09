@@ -756,14 +756,8 @@ function renderSettings() {
         <div class="setting-row__text"><div class="setting-row__label">Hive</div><div class="setting-row__hint">${esc(t('about.version', { version: S.version }))}</div></div>
         <button class="btn btn--secondary btn--sm" data-act="open-link" data-link="repo">${esc(t('about.repo'))}</button>
       </div>
-      <div class="setting-row">
-        <div class="setting-row__text"><div class="setting-row__label">${esc(t('about.license'))}</div></div>
-        <button class="btn btn--ghost btn--sm" data-act="open-link" data-link="license">MIT</button>
-      </div>
-      <div class="setting-row">
-        <div class="setting-row__text"><div class="setting-row__label">${esc(t('about.donate'))}</div></div>
-        <button class="btn btn--ghost btn--sm" data-act="donate-open">♥</button>
-      </div>
+      <div class="setting-row"><div class="setting-row__text"><div class="setting-row__label">${esc(t('about.license'))}</div></div><button class="btn btn--ghost btn--sm" data-act="open-link" data-link="license">MIT</button></div>
+      <button class="setting-row setting-row--link" data-act="donate-open"><div class="setting-row__text"><div class="setting-row__label">${esc(t('about.donate'))}</div></div>${icon('i-chevron-right', 'icon icon--sm')}</button>
     </div>
     <div class="settings-footer">
       <button class="btn btn--danger btn--sm" data-act="quit">${esc(t('set.quit'))}</button>

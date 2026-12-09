@@ -1064,3 +1064,11 @@
 .setting-note { flex-wrap: wrap; }
 .setting-note > span { flex: 1 1 calc(100% - 28px); }
 .setting-note .btn { margin-left: 24px; }
+
+/* ==========================================================================
+   30. v3.2: «О программе» и подэкран «Поддержать проект» (без новых компонентов)
+   ========================================================================== */
+.setting-row--link { width: 100%; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.setting-row--link:hover { background: var(--surface-2); }
+.setting-row--link > .icon { color: var(--text-3); flex: none; }
+.panel__body .setting-note { margin: var(--sp-2) 0; }
