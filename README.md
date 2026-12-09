@@ -131,8 +131,14 @@ Yes. If it is useful to you, you can [support the project](#support-the-project)
 
 Hive is developed in spare time. If it saves you clicks, you can chip in:
 
-<!-- TODO: replace with the real donation link(s), then delete this comment. -->
-**[Donate → LINK COMING SOON](#)**
+- **GitHub Sponsors:** [github.com/sponsors/bekuzba](https://github.com/sponsors/bekuzba)
+- **USDT (TRC20, Tron network only):**
+
+  ```
+  TLc7S1qkrs8E547BxYrbhHQUuY1fsKEwLo
+  ```
+
+  > ⚠️ Send **only USDT on the Tron (TRC20) network** to this address. Tokens sent over other networks (ERC20, BEP20, …) or NFTs will be lost.
 
 Stars, bug reports and translations help just as much.
 
