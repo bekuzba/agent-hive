@@ -14,10 +14,11 @@ English · [Русский](README.ru.md)
 
 > **Not affiliated with Anthropic.** Hive is an independent, community project. "Claude" and "Claude Code" are trademarks of Anthropic, PBC.
 
-<!-- TODO: replace placeholders with real screenshots (PNG, ~1200 px wide). -->
 <p align="center">
-  <img src="docs/screenshots/icon-states.png" alt="Hive icon: idle, working, question, done" width="420"><br>
-  <img src="docs/screenshots/panel-status.png" alt="Status tab with sessions and a permission question" width="420">
+  <img src="docs/screenshots/icon-idle.png" alt="Idle" width="68"> <img src="docs/screenshots/icon-working.png" alt="Working" width="68"> <img src="docs/screenshots/icon-question.png" alt="Question" width="68"> <img src="docs/screenshots/icon-done.png" alt="Done" width="68"><br><br>
+  <img src="docs/screenshots/panel-status.png" alt="Status tab: a permission question, sessions and agents" width="360">
+  <img src="docs/screenshots/session-details.png" alt="Session details: last prompt, current action, recent actions" width="360">
+  <img src="docs/screenshots/agents.png" alt="Agents list" width="360">
 </p>
 
 **Platforms:** macOS and Windows. Linux — coming soon (planned for 0.3.0).
@@ -47,7 +48,6 @@ Hive talks to Claude Code through its official [hooks](https://docs.claude.com/e
 
 Coming in 0.2: tray icon and Do Not Disturb, system notification when Claude finishes, "Yes, and don't ask again" (if Claude Code allows it), global hotkeys, first-run guide. See the [roadmap](ROADMAP.md).
 
-<!-- TODO: add screenshots: docs/screenshots/panel-question.png, session-details.png, settings.png, languages.png -->
 
 ## Install
 
@@ -104,6 +104,30 @@ Hive needs hooks to see your sessions. It never edits your settings silently:
 - Hive **does not send data anywhere**: no telemetry, no accounts, no network access except the local hook server.
 - Hook commands are a single `curl` call. If Hive is not running, `curl` fails instantly and Claude Code carries on as usual; permission questions then simply appear in the terminal as always.
 - You can see exactly what is installed: open `~/.claude/settings.json` and search for `claude-widget`.
+
+- **The widget window is sandboxed**: no Node.js in the UI, a strict Content-Security-Policy, all text from Claude Code (session names, prompts, commands) is HTML-escaped, navigation and pop-up windows are blocked, external links open only over `https`.
+- **Launching a terminal is injection-safe**: your prompt and folder path are passed with proper shell / PowerShell / cmd quoting, and processes are started directly, without an intermediate shell.
+
+### What Hive can do on your behalf
+
+- **Hive can approve actions for Claude.** That is its main job: “Yes” and “Yes, don’t ask again” in the widget have exactly the same effect as answering in the terminal. “Don’t ask again” adds a permission rule to your Claude Code settings; you can remove it there at any time.
+- **Debug mode.** Starting Hive manually with `CLAUDE_WIDGET_DEBUG=1` enables a developer endpoint that can control the widget window and run code inside it (still only on `127.0.0.1` and only with the token). Regular installs never enable it — don’t set this variable unless you are developing Hive.
+
+### Verify your download
+
+Installers are **not code-signed** (no paid Apple/Microsoft certificate yet), so macOS Gatekeeper and Windows SmartScreen will warn you. Every release includes `SHA256SUMS.txt` — compare it with your file:
+
+```bash
+# macOS / Linux
+shasum -a 256 Hive-0.2.0.dmg
+```
+
+```powershell
+# Windows (PowerShell)
+Get-FileHash .\Hive-Setup-0.2.0.exe -Algorithm SHA256
+```
+
+The hash must match the line for that file in `SHA256SUMS.txt`. Download installers only from this repository’s **Releases** page. Releases are built by GitHub Actions from the tagged source ([workflow](.github/workflows/release.yml)).
 
 Found a security problem? Please follow [SECURITY](CONTRIBUTING.md#reporting-security-issues).
 
