@@ -4,6 +4,12 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+- When Claude Code isn't installed, the Terminal tab shows a "Claude Code not found" card with an **Install Claude Code** button (opens a terminal with the official install command and waits for Enter; nothing is installed silently), a docs link and a re-check. Strings in all 5 languages.
+
+### Fixed
+- Windows: the Terminal prompt could stop accepting input after a launch (the field was disabled during launch and lost focus). It is now read-only while launching and refocused afterwards.
+
 ## [0.2.1] — 2026-12-09
 
 Bug-fix release. **After updating, press «Подключить» (Connect) once in Settings and restart your running Claude Code sessions** so they pick up the new hooks.

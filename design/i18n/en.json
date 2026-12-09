@@ -230,5 +230,12 @@
   "tray.quit": "Quit",
 
   "notif.doneTitle": "{{name}} — done",
-  "notif.questionTitle": "{{name}} — needs your reply"
+  "notif.questionTitle": "{{name}} — needs your reply",
+
+  "claude.missingTitle": "Claude Code not found",
+  "claude.missingText": "Hive couldn't find the claude command on this computer. Install Claude Code: a terminal will open showing the official install command, and nothing runs until you press Enter.",
+  "claude.install": "Install Claude Code",
+  "claude.docs": "Documentation",
+  "claude.recheck": "Check again",
+  "claude.installHint": "Finish the installation in the terminal window — Hive will notice when claude appears."
 }

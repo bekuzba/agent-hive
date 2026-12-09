@@ -222,5 +222,12 @@
   "tray.quit": "終了",
 
   "notif.doneTitle": "{{name}} — 完了",
-  "notif.questionTitle": "{{name}} — 回答が必要です"
+  "notif.questionTitle": "{{name}} — 回答が必要です",
+
+  "claude.missingTitle": "Claude Code が見つかりません",
+  "claude.missingText": "このコンピューターで claude コマンドが見つかりませんでした。Claude Code をインストールしてください。ターミナルが開き公式のインストールコマンドが表示されます。Enter を押すまで何も実行されません。",
+  "claude.install": "Claude Code をインストール",
+  "claude.docs": "ドキュメント",
+  "claude.recheck": "再確認",
+  "claude.installHint": "ターミナルでインストールを完了してください。claude が見つかると Hive が自動で検出します。"
 }

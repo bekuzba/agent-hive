@@ -13,6 +13,7 @@ const platform = require('./platform');
 const trayMod = require('./tray');
 const notify = require('./notify');
 const links = require('./links');
+const installer = require('./install');
 const { overallState, untilTomorrow, iconHidden } = require('./overall');
 const cwI18n = require('../renderer/i18n');
 const I18N = require('./i18n-data.json');
@@ -36,6 +37,8 @@ let win = null;              // окно иконки (всегда на мес�
 let pwin = null;             // окно панели (AC-13): рядом с иконкой, показывается при раскрытии
 let panelBounds = null;      // текущие границы панели, пока она открыта
 let terminals = [];
+let claudeFound = null;        // null — ещё не проверяли, true/false — есть ли команда claude
+let claudeWatch = null;        // таймер ожидания установки Claude Code
 let hooksInfo = { status: 'none', error: null };
 let serverError = null;
 
@@ -437,6 +440,7 @@ function buildState() {
     systemLocale: app.getLocale(),
     systemLocales: app.getPreferredSystemLanguages ? app.getPreferredSystemLanguages() : [],
     terminals,
+    claude: { installed: claudeFound },
     recentDirs: recentDirs(snap),
     home: require('os').homedir(),
     platform: process.platform,
@@ -685,15 +689,28 @@ function registerIpc() {
     if (!t) throw new Error('[noTerminal] no supported terminal found');
     if (!fs.existsSync(cwd)) throw new Error('[folder] folder does not exist');
     const res = await platform.launchTerminal(t, cwd, String(prompt || '').slice(0, 8000));
+    // Windows: новое консольное окно забирает фокус — возвращаем панели возможность принимать ввод и держим её сверху.
+    if (IS_WIN && pwin && !pwin.isDestroyed() && expanded) { pwin.setFocusable(true); pwin.setAlwaysOnTop(true, 'screen-saver'); pwin.moveTop(); }
     prefs.lastDir = cwd;
     prefs.defaultTerminal = t;
     prefs.recentDirs = [cwd, ...prefs.recentDirs.filter((d) => d !== cwd)].slice(0, 10);
     savePrefs();
     pushState();
-    return (!res || res.claudePath !== null) ? { ok: true } : {
-      ok: true,
-      warning: 'claudeNotFound',
-    };
+    if (res && res.claudePath === null) { setClaudeFound(false); return { ok: true, warning: 'claudeNotFound' }; }
+    setClaudeFound(true);
+    return { ok: true };
+  });
+
+  handle('check-claude', () => refreshClaude());
+
+  // «Установить Claude Code»: терминал показывает официальную команду и ждёт Enter, сам Hive ничего не ставит.
+  handle('install-claude', async ({ terminal } = {}) => {
+    const t = terminals.find((x) => x.id === terminal) ? terminal : (prefs.defaultTerminal || (terminals[0] && terminals[0].id));
+    if (!t) throw new Error('[noTerminal] no supported terminal found');
+    const inst = installer.installCommand(installer.shellFor(process.platform, t));
+    await platform.launchTerminal(t, require('os').homedir(), '', { install: inst });
+    watchClaude();
+    return { ok: true };
   });
 
   handle('reset-position', () => resetPosition());
@@ -706,12 +723,35 @@ function registerIpc() {
     return { ok: true, hotkey: acc };
   });
   handle('open-link', (key) => {   // только известные ключи, произвольные адреса не открываем
-    const url = key === 'sponsors' ? links.donate.sponsors : ['repo', 'license'].includes(key) ? links[key] : null;
+    const url = key === 'sponsors' ? links.donate.sponsors : ['repo', 'license', 'claudeDocs'].includes(key) ? links[key] : null;
     if (url && /^https:\/\//.test(url)) return shell.openExternal(url);
   });
   handle('copy-usdt', () => { clipboard.writeText(links.donate.usdtTrc20); return true; });   // адрес берётся из констант, не из renderer
   handle('play-sound', () => playSound());   // «Проверить» играет всегда
   handle('quit', () => app.quit());
+}
+
+function setClaudeFound(v) {
+  if (claudeFound === v) return;
+  claudeFound = v;
+  pushState();
+}
+
+async function refreshClaude() {
+  const p = await Promise.resolve(platform.findClaude()).catch(() => null);
+  setClaudeFound(!!p);
+  return { installed: !!p };
+}
+
+// После запуска установщика раз в несколько секунд проверяем, появился ли claude (до 10 минут).
+function watchClaude() {
+  if (claudeWatch) clearInterval(claudeWatch);
+  const until = Date.now() + 10 * 60 * 1000;
+  claudeWatch = setInterval(async () => {
+    const r = await refreshClaude();
+    if (r.installed || Date.now() > until) { clearInterval(claudeWatch); claudeWatch = null; }
+  }, 4000);
+  claudeWatch.unref();
 }
 
 async function focusSession(sessionId) {
@@ -752,6 +792,7 @@ app.whenReady().then(async () => {
   if (IS_WIN) app.setAppUserModelId('io.github.agenthive.hive');   // нужен для уведомлений Windows
   if (IS_MAC && app.dock) app.dock.hide();
   terminals = await platform.detectTerminals().catch(() => []);
+  refreshClaude();
   try { prefs.openAtLogin = app.getLoginItemSettings().openAtLogin; } catch {}
   registerIpc();
   await startServer();

@@ -222,5 +222,12 @@
   "tray.quit": "退出",
 
   "notif.doneTitle": "{{name}} — 已完成",
-  "notif.questionTitle": "{{name}} — 需要你的回复"
+  "notif.questionTitle": "{{name}} — 需要你的回复",
+
+  "claude.missingTitle": "未找到 Claude Code",
+  "claude.missingText": "Hive 在这台电脑上找不到 claude 命令。请安装 Claude Code：将打开终端并显示官方安装命令，按下 Enter 之前不会运行任何内容。",
+  "claude.install": "安装 Claude Code",
+  "claude.docs": "文档",
+  "claude.recheck": "重新检查",
+  "claude.installHint": "请在终端窗口中完成安装，claude 出现后 Hive 会自动识别。"
 }

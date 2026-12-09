@@ -64,3 +64,10 @@ test('неизвестный ключ возвращается как есть, 
   assert.equal(ru.t('a.b', { x: 1 }), 'EN 1');
   assert.equal(ru.t('no.such'), 'no.such');
 });
+
+test('карточка «Claude Code не найден»: строки на всех языках', () => {
+  for (const lang of i18n.LANGS) {
+    const L = i18n.create(DICTS, lang);
+    for (const k of ['claude.missingTitle', 'claude.missingText', 'claude.install', 'claude.docs', 'claude.recheck', 'claude.installHint']) assert.notEqual(L.t(k), k, `${lang}: ${k}`);
+  }
+});

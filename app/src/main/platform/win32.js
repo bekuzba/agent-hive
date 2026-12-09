@@ -65,6 +65,40 @@ function cmdScript(cwd, prompt, claudePath) {
   ].join('\r\n');
 }
 
+// Установка Claude Code: показываем официальную команду и ждём Enter — ничего не ставится втихую.
+function psInstallScript(cwd, inst) {
+  return [
+    `Set-Location -LiteralPath ${psQuote(cwd)}`,
+    "Write-Host 'Hive will run the official Claude Code installer:'",
+    `Write-Host ${psQuote('  ' + inst.show)}`,
+    "Write-Host ''",
+    "Read-Host 'Press Enter to continue (close this window to cancel)' | Out-Null",
+    inst.run,
+    "Write-Host ''",
+    "Write-Host 'Done. Open a new terminal window and run: claude --version'",
+    '',
+  ].join('\r\n');
+}
+
+function cmdInstallScript(cwd, inst) {
+  const echoLine = (s) => `echo ${s.replace(/[&|<>^%]/g, (c) => (c === '%' ? '%%' : '^' + c))}`;
+  return [
+    '@echo off',
+    'chcp 65001 >nul',
+    `cd /d "${String(cwd).replace(/%/g, '%%')}"`,
+    'echo Hive will run the official Claude Code installer:',
+    'echo.',
+    echoLine('  ' + inst.show),
+    'echo.',
+    'echo Press any key to continue (close this window to cancel)',
+    'pause >nul',
+    inst.run,
+    'echo.',
+    'echo Done. Open a new terminal window and run: claude --version',
+    '',
+  ].join('\r\n');
+}
+
 function spawnDetached(file, args, cwd) {
   return new Promise((resolve, reject) => {
     // detached на Windows = новое консольное окно для консольных программ.
@@ -74,13 +108,15 @@ function spawnDetached(file, args, cwd) {
   });
 }
 
-async function launchTerminal(id, cwd, prompt) {
+// opts.install = installCommand(...): вместо claude запускается установщик Claude Code.
+async function launchTerminal(id, cwd, prompt, opts = {}) {
   if (!fs.existsSync(cwd)) throw new Error(`[folder] folder not found: ${cwd}`);
-  const claudePath = await findClaude().catch(() => null);
+  const inst = opts.install || null;
+  const claudePath = inst ? null : await findClaude().catch(() => null);
   const dir = tempDir();
   const ps1 = path.join(dir, 'claude.ps1');
   // BOM — чтобы Windows PowerShell 5.1 прочитал кириллицу как UTF-8.
-  fs.writeFileSync(ps1, '\uFEFF' + psScript(cwd, prompt, claudePath), 'utf8');
+  fs.writeFileSync(ps1, '\uFEFF' + (inst && inst.shell !== 'cmd' ? psInstallScript(cwd, inst) : psScript(cwd, prompt, claudePath)), 'utf8');
   const psArgs = ['-NoLogo', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', ps1];
   switch (id) {
     case 'wt': {
@@ -91,7 +127,7 @@ async function launchTerminal(id, cwd, prompt) {
     }
     case 'cmd': {
       const bat = path.join(dir, 'claude.bat');
-      fs.writeFileSync(bat, cmdScript(cwd, prompt, claudePath), 'utf8');
+      fs.writeFileSync(bat, inst ? cmdInstallScript(cwd, inst.shell === 'cmd' ? inst : require('../install').installCommand('cmd')) : cmdScript(cwd, prompt, claudePath), 'utf8');
       await spawnDetached(systemExe('cmd.exe'), ['/k', bat], cwd);
       return { terminal: 'cmd', claudePath };
     }
@@ -182,7 +218,7 @@ async function activateSession(pid) {
 }
 
 module.exports = {
-  TERMINALS, detectTerminals, launchTerminal, psScript, cmdScript, activateScript,
+  TERMINALS, detectTerminals, launchTerminal, psScript, cmdScript, psInstallScript, cmdInstallScript, activateScript,
   processTable, hostApp, activateSession, encodePs,
 };
 
