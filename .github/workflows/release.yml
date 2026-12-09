@@ -17,7 +17,7 @@ jobs:
         include:
           - os: macos-latest
             script: dist:mac
-            args: --x64 --arm64
+            args: --x64
           - os: windows-latest
             script: dist:win
             args: --x64
@@ -75,6 +75,11 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/release-notes
+          path: repo
+
       - name: Generate SHA-256 checksums
         working-directory: artifacts
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
@@ -86,5 +91,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" artifacts/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Hive $GITHUB_REF_NAME" \
-            --generate-notes \
-            --notes "Unsigned builds. macOS: right-click → Open the first time. Windows: SmartScreen → More info → Run anyway. Verify downloads against SHA256SUMS.txt (see README → Security). See the README for details."
+            --notes-file "repo/.github/release-notes/$GITHUB_REF_NAME.md"

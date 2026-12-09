@@ -5,7 +5,9 @@ Plans can change. Priorities follow what makes the daily use of several Claude C
 ## Done — 0.1.0
 Overlay icon and panel, live status, sub-agents, permission cards, session details, terminal launcher, hooks installer with backup, five languages, macOS build.
 
-## Next — 0.2.0 (almost ready)
+## Done — 0.2.0 / 0.2.1
+0.2.1 is a bug-fix release (terminal launch, question ring, session/agent tracking).
+
 - [x] Tray icon, **Do Not Disturb**, hide the icon for a while
 - [x] Notification when Claude finishes a long task (on unsigned macOS builds system notifications may be blocked — a sound and the tray menu work as a fallback)
 - [x] **"Yes, and don't ask again"** — supported by the permission hook; final check on a live Claude Code session pending
