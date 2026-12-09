@@ -119,12 +119,12 @@ Installers are **not code-signed** (no paid Apple/Microsoft certificate yet), so
 
 ```bash
 # macOS / Linux
-shasum -a 256 Hive-0.2.0.dmg
+shasum -a 256 Hive-0.2.1.dmg
 ```
 
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\Hive-Setup-0.2.0.exe -Algorithm SHA256
+Get-FileHash .\Hive-Setup-0.2.1.exe -Algorithm SHA256
 ```
 
 The hash must match the line for that file in `SHA256SUMS.txt`. Download installers only from this repository’s **Releases** page. Releases are built by GitHub Actions from the tagged source ([workflow](.github/workflows/release.yml)).

@@ -4,6 +4,16 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-12-09
+
+Bug-fix release. **After updating, press «Подключить» (Connect) once in Settings and restart your running Claude Code sessions** so they pick up the new hooks.
+
+### Fixed
+- Terminal launch: the app now resolves the absolute path to `claude` (macOS and Windows), so sessions start even when `claude` is not on the GUI app's PATH.
+- Question state: the tray/overlay icon keeps a visible purple ring (B-07).
+- Session and agent tracking: fresh hook events win over stale session files; sub-agents are tracked via `SubagentStart`/`SubagentStop`; `PostToolUseFailure` hook is installed; `AskUserQuestion` is no longer auto-answered; added `diag.json` for diagnostics.
+- Release workflow: macOS build is x64 only so the `.dmg` name does not collide.
+
 ## [0.3.0] — planned
 
 ### Added
@@ -47,7 +57,8 @@ Second release: new features plus the rebrand from "Claude Widget" to **Hive** (
 - "Last request" no longer shows service markup.
 - No square shadow around the icon; the panel background is fully opaque.
 
-[Unreleased]: ../../compare/v0.1.0...HEAD
+[Unreleased]: ../../compare/v0.2.1...HEAD
+[0.2.1]: ../../releases/tag/v0.2.1
 [0.3.0]: ../../releases/tag/v0.3.0
 [0.2.0]: ../../releases/tag/v0.2.0
 [0.1.0]: ../../releases/tag/v0.1.0

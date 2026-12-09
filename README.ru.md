@@ -120,12 +120,12 @@ npm run dist:mac # или dist:win — собрать установщик в ap
 
 ```bash
 # macOS / Linux
-shasum -a 256 Hive-0.2.0.dmg
+shasum -a 256 Hive-0.2.1.dmg
 ```
 
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\Hive-Setup-0.2.0.exe -Algorithm SHA256
+Get-FileHash .\Hive-Setup-0.2.1.exe -Algorithm SHA256
 ```
 
 Хеш должен совпасть со строкой для этого файла в `SHA256SUMS.txt`. Скачивайте установщики только со страницы **Releases** этого репозитория. Релизы собирает GitHub Actions из исходников по тегу ([workflow](.github/workflows/release.yml)).
