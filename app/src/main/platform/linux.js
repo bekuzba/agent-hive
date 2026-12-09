@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
-const { run, ancestors, firstExisting, launchScript } = require('./common');
+const { run, ancestors, firstExisting, launchScript, shQuote } = require('./common');
 
 // argv: как запустить скрипт в новом окне терминала в папке cwd.
 const TERMINALS = [
@@ -61,10 +61,27 @@ async function detectTerminals() {
 
 // ---------- запуск терминала ----------
 
-function writeTempScript(cwd, prompt, claudePath) {
+// Установка Claude Code: показываем официальную команду и ждём Enter — ничего не ставится втихую.
+function installScript(cwd, inst) {
+  return [
+    '#!/bin/bash',
+    `cd ${shQuote(cwd)} || exit 1`,
+    'clear',
+    "echo 'Hive will run the official Claude Code installer:'",
+    `printf '\n  %s\n\n' ${shQuote(inst.show)}`,
+    "printf 'Press Enter to continue (close this window to cancel)... '",
+    'read _answer',
+    inst.run,
+    "printf '\nDone. Open a new terminal window and run: claude --version\n\n'",
+    'exec "${SHELL:-/bin/bash}" -l',
+    '',
+  ].join('\n');
+}
+
+function writeTempScript(cwd, prompt, claudePath, content) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-widget-'));
   const file = path.join(dir, 'claude.sh');
-  fs.writeFileSync(file, launchScript(cwd, prompt, claudePath, '/bin/bash'), { mode: 0o700 });
+  fs.writeFileSync(file, content || launchScript(cwd, prompt, claudePath, '/bin/bash'), { mode: 0o700 });
   setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} }, 120000).unref();
   return file;
 }
@@ -84,14 +101,16 @@ function spawnDetached(file, args, cwd) {
   });
 }
 
-async function launchTerminal(id, cwd, prompt) {
+// opts.install = installCommand('sh'): вместо claude запускается установщик Claude Code.
+async function launchTerminal(id, cwd, prompt, opts = {}) {
   const t = TERMINALS.find((x) => x.id === id) || TERMINALS.find((x) => which(x.bin));
   if (!t) throw new Error('[noTerminal] no supported terminal found');
   const bin = which(t.bin);
   if (!bin) throw new Error(`[terminal:${t.name}] not installed`);
   if (!fs.existsSync(cwd)) throw new Error(`[folder] folder not found: ${cwd}`);
-  const claudePath = await findClaude().catch(() => null);
-  const cmd = terminalCommand(t.id, cwd, writeTempScript(cwd, prompt, claudePath), bin);
+  const claudePath = opts.install ? null : await findClaude().catch(() => null);
+  const content = opts.install ? installScript(cwd, opts.install) : null;
+  const cmd = terminalCommand(t.id, cwd, writeTempScript(cwd, prompt, claudePath, content), bin);
   try {
     await spawnDetached(cmd.file, cmd.args, cwd);
   } catch (e) {
@@ -244,7 +263,7 @@ function setAutostart(enabled, execPath = process.env.APPIMAGE || process.execPa
 
 module.exports = {
   autostartFile, autostartEntry, getAutostart, setAutostart,
-  TERMINALS, detectTerminals, launchTerminal, terminalCommand, launchScript,
+  TERMINALS, detectTerminals, launchTerminal, terminalCommand, launchScript, installScript,
   processTable, hostApp, activateSession, parseWmctrl, windowIdOf,
   sessionType, envHints, toolsStatus, which, findClaude, claudeCandidates,
 };
