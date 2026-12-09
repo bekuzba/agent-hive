@@ -5,15 +5,16 @@ Plans can change. Priorities follow what makes the daily use of several Claude C
 ## Done — 0.1.0
 Overlay icon and panel, live status, sub-agents, permission cards, session details, terminal launcher, hooks installer with backup, five languages, macOS build.
 
-## Next — 0.2.0 (in progress)
-- [ ] Tray icon, **Do Not Disturb**, hide the icon for a while
-- [ ] Notification when Claude finishes a long task
-- [ ] **"Yes, and don't ask again"** — depends on what Claude Code sends in the permission hook; we check first and ship only if it is supported
-- [ ] Global hotkey and keyboard shortcuts for answering
-- [ ] First-run guide
-- [ ] Optional sound on a new question
-- [ ] Windows `.exe`, tested on a real machine
-- [ ] Rename to Hive, new icon, public repository, automated releases
+## Next — 0.2.0 (almost ready)
+- [x] Tray icon, **Do Not Disturb**, hide the icon for a while
+- [x] Notification when Claude finishes a long task (on unsigned macOS builds system notifications may be blocked — a sound and the tray menu work as a fallback)
+- [x] **"Yes, and don't ask again"** — supported by the permission hook; final check on a live Claude Code session pending
+- [x] Global hotkey and keyboard shortcuts for answering
+- [x] First-run guide
+- [x] Optional sound on a new question
+- [ ] Windows `.exe`, tested on a real machine — the build is ready, testing on a real PC pending
+- [x] Rename to Hive, new icon, automated releases
+- [ ] Public repository
 
 ## Then — 0.3.0: Linux (approved, after the public release)
 - [ ] `platform/linux`: terminals (gnome-terminal, konsole, kitty, alacritty, xterm — only installed ones are offered)

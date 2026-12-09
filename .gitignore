@@ -20,3 +20,6 @@ scratchpad/
 Thumbs.db
 .idea/
 .vscode/
+
+# Personal Claude notes (not for git)
+CLAUDE.local.md
