@@ -8,6 +8,7 @@ const { skipAssignments, cleanPrompt } = require('./textutil');
 const AGENT_TOOLS = new Set(['Task', 'Agent']);
 const QUESTION_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode']);
 const HOOK_ONLY_TTL_MS = 30 * 60 * 1000;   // сессия без файла живёт, пока шлёт события
+const HOOK_BUSY_TTL_MS = 10 * 60 * 1000;
 const AGENT_TTL_MS = 3 * 60 * 60 * 1000;
 const ACTIONS_KEPT = 20;    // кольцевой буфер действий на сессию (AC-12)
 const ACTIONS_SHOWN = 5;
@@ -75,6 +76,7 @@ class WidgetState extends EventEmitter {
     this.seenDone = new Map();    // просмотрено в открытой панели: держим строку первой до сворачивания
     this.workStart = new Map();   // sessionId -> когда началась текущая работа (для «Claude закончил, N мин»)
     this.lastPrompt = new Map();  // sessionId -> последний prompt из UserPromptSubmit
+    this.stats = { events: 0, permissions: 0, lastEventAt: 0, lastEvent: null, byName: {} };  // диагностика: доходят ли хуки
     this.actions = new Map();     // sessionId -> [{ id, tool, detail, startedAt, endedAt, ok }] — последние ACTIONS_KEPT
   }
 
@@ -193,6 +195,8 @@ class WidgetState extends EventEmitter {
     if (!ev || typeof ev !== 'object') return;
     const name = str(ev.hook_event_name);
     const sid = str(ev.session_id);
+    this.stats.events++; this.stats.lastEventAt = Date.now(); this.stats.lastEvent = name;
+    this.stats.byName[name] = (this.stats.byName[name] || 0) + 1;
     if (!sid) return;
     const h = this._hs(sid, str(ev.cwd));
     const tool = str(ev.tool_name);
@@ -238,7 +242,9 @@ class WidgetState extends EventEmitter {
         break;
       case 'PostToolUse':
       case 'PostToolUseFailure':
-        if (tuid && this.agents.has(tuid)) this.agents.delete(tuid);
+        // Фоновый агент: PostToolUse приходит сразу после запуска, а работает он дальше —
+        // если SubagentStart уже привязан к карточке, убирает её только SubagentStop.
+        if (tuid && this.agents.has(tuid) && !this.agents.get(tuid).agentId) this.agents.delete(tuid);
         this._actionEnd(sid, tuid, tool, ev.hook_event_name !== 'PostToolUseFailure' && !isErrorResponse(ev.tool_response));
         for (const [id, q] of this.questions) if (q.toolUseId && q.toolUseId === tuid) this.questions.delete(id);
         if (h.tool && (!tuid || h.tool.toolUseId === tuid)) h.tool = null;
@@ -262,8 +268,27 @@ class WidgetState extends EventEmitter {
         h.busy = false; h.tool = null;
         this._clearInfoQuestions(sid);
         break;
-      case 'SubagentStop':
+      case 'SubagentStart': {
+        const aid = str(ev.agent_id);
+        if (!aid) break;
+        const type = str(ev.agent_type) || 'general-purpose';
+        // привязать к карточке из PreToolUse (та же сессия, ещё без agent_id), иначе завести новую
+        let a = [...this.agents.values()].find((x) => x.sessionId === sid && !x.agentId);
+        if (!a) {
+          a = { id: aid, sessionId: sid, description: '', startedAt: Date.now() };
+          this.agents.set(aid, a);
+        }
+        a.agentId = aid;
+        a.type = type;
         break;
+      }
+      case 'SubagentStop': {
+        const aid = str(ev.agent_id);
+        for (const [id, a] of this.agents) {
+          if (a.sessionId === sid && ((aid && a.agentId === aid) || (!aid && a.type === str(ev.agent_type)))) { this.agents.delete(id); break; }
+        }
+        break;
+      }
       case 'SessionEnd':
         h.ended = true;
         this._dropSession(sid);
@@ -278,6 +303,7 @@ class WidgetState extends EventEmitter {
   addPermission({ id, payload, expiresAt, createdAt }) {
     const sid = str(payload.session_id);
     const tool = str(payload.tool_name);
+    this.stats.permissions++;
     if (sid) {
       const h = this._hs(sid, str(payload.cwd));
       h.busy = true;
@@ -320,7 +346,9 @@ class WidgetState extends EventEmitter {
   _row(sid, f, h) {
     const cwd = (f && f.cwd) || (h && h.cwd) || '';
     const qs = [...this.questions.values()].filter((q) => sid && q.sessionId === sid);
-    const busy = f ? f.status === 'busy' || (!!h && !!h.tool && f.status !== 'idle') : !!(h && h.busy);
+    // Файл сессии может отставать (Desktop): если хуки свежее файла — верим хукам.
+    const hookFresh = !!h && h.busy && Date.now() - h.lastEventAt < HOOK_BUSY_TTL_MS;
+    const busy = f ? f.status === 'busy' || (hookFresh && (f.status !== 'idle' || h.lastEventAt > (f.statusUpdatedAt || 0))) : !!(h && h.busy);
     let state = busy ? 'working' : 'idle';
     const done = sid ? this.done.get(sid) : null;
     const seen = sid ? this.seenDone.get(sid) : null;

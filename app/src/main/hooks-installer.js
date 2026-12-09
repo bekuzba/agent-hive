@@ -21,12 +21,12 @@ const { readJson, writeJson, writeAtomic } = require('./fsutil');
 const MARKER = 'claude-widget';
 
 const EVENT_HOOKS = [
-  'SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse',
-  'Notification', 'Stop', 'SubagentStop', 'SessionEnd',
+  'SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure',
+  'Notification', 'Stop', 'SubagentStart', 'SubagentStop', 'SessionEnd',
 ];
 const PERMISSION_HOOK = 'PermissionRequest';
 const ALL_HOOKS = [...EVENT_HOOKS, PERMISSION_HOOK];
-const TOOL_EVENTS = new Set(['PreToolUse', 'PostToolUse', 'PermissionRequest']);
+const TOOL_EVENTS = new Set(['PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PermissionRequest']);
 
 const EVENT_TIMEOUT_S = 5;
 const PERMISSION_TIMEOUT_S = 600;
