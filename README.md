@@ -55,7 +55,7 @@ Download the latest build from the [Releases](../../releases) page. Builds are *
 
 ### macOS
 
-1. Download `Hive-<version>.dmg` (pick the arm64 file for Apple Silicon, x64 for Intel).
+1. Download `Hive-<version>.dmg` (an Intel x64 build; it also runs on Apple Silicon via Rosetta).
 2. Open the `.dmg` and drag **Hive** to **Applications**.
 3. First launch: in Finder, **right-click Hive → Open → Open**.
    If macOS still refuses, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the Hive message.
