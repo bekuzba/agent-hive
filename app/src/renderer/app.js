@@ -648,6 +648,24 @@ async function launch() {
 
 // ---------- вкладка «Настройки» ----------
 
+// Подэкран «Поддержать проект» (внутри настроек): реквизиты из main/links.js, адрес показывается и копируется целиком.
+function donateView() {
+  const addr = S.links.usdtTrc20;
+  return `<div class="settings-group">
+    <div class="setting-row"><div class="setting-row__text"><div class="setting-row__label">${esc(t('about.donate'))}</div></div>
+      <button class="btn btn--ghost btn--sm" data-act="donate-close">${esc(t('donate.back'))}</button></div>
+    <div class="setting-row"><div class="setting-row__text"><div class="setting-row__label">GitHub Sponsors</div></div>
+      <button class="btn btn--primary btn--sm" data-act="open-link" data-link="sponsors">${esc(t('donate.sponsors'))}</button></div>
+    <div class="setting-row setting-row--stack">
+      <div class="setting-row__label">${esc(t('donate.usdt'))}</div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="code" style="flex:1;min-width:0;word-break:break-all;user-select:all" id="usdt-addr">${esc(addr)}</span>
+        <button class="btn btn--secondary btn--sm" data-act="copy-usdt">${esc(ui.usdtCopied ? t('donate.copied') : t('donate.copy'))}</button></div>
+    </div>
+  </div>
+  <div style="padding:10px 0"><div class="setting-note" role="alert">${icon('i-alert', 'icon icon--sm')}<span>${esc(t('donate.warning'))}</span></div></div>
+  <div class="setting-row__hint" style="padding:0 4px">${esc(t('donate.thanks'))} <a href="#" data-act="open-link" data-link="repo" style="color:var(--c-brand)">${esc(t('donate.repo'))}</a></div>`;
+}
+
 function renderSettings() {
   const body = $('settings-body');
   const a = document.activeElement;
@@ -673,6 +691,7 @@ function renderSettings() {
   const langOpts = [['system', t('set.languageSystem')], ...cwI18n.LANGS.map((l) => [l, (window.I18N[l] || {})['_meta.language'] || l])]
     .map(([v, n]) => `<option value="${esc(v)}" ${v === (p.language || 'system') ? 'selected' : ''}>${esc(n)}</option>`).join('');
   body.classList.add('panel__body--dense');
+  if (ui.donate) return setHTML(body, donateView());
   setHTML(body, `
     <div class="section-label">${esc(t('section.claudeCode'))}</div>
     <div class="settings-group">
@@ -743,7 +762,7 @@ function renderSettings() {
       </div>
       <div class="setting-row">
         <div class="setting-row__text"><div class="setting-row__label">${esc(t('about.donate'))}</div></div>
-        <button class="btn btn--ghost btn--sm" data-act="open-link" data-link="donate">♥</button>
+        <button class="btn btn--ghost btn--sm" data-act="donate-open">♥</button>
       </div>
     </div>
     <div class="settings-footer">
@@ -953,6 +972,9 @@ function onClick(e) {
   if (!qa) return;
   switch (qa.dataset.act) {
     case 'hotkey-record': ui.hotkeyRec = true; ui.hotkeyErr = null; return render();
+    case 'donate-open': ui.donate = true; ui.usdtCopied = false; return render();
+    case 'donate-close': ui.donate = false; return render();
+    case 'copy-usdt': widget.copyUsdt(); ui.usdtCopied = true; render(); setTimeout(() => { ui.usdtCopied = false; render(); }, 2500); return;
     case 'open-link': widget.openLink(qa.dataset.link); return;
     case 'open-notif-settings': widget.openNotifSettings(); return;
     case 'sound-test': widget.playSound(); return;
@@ -1028,6 +1050,7 @@ function onKey(e) {
   }
   if (e.key === 'Escape' && ui.allowMenu) { e.preventDefault(); ui.allowMenu = null; updateHold(); return render(); }
   if (e.key === 'Escape' && ui.openSession && ui.tab === 'status') { e.preventDefault(); ui.openSession = null; return render(); }
+  if (e.key === 'Escape' && ui.tab === 'settings' && ui.donate) { e.preventDefault(); ui.donate = false; return render(); }
   if (e.key === 'Escape' && ui.tab === 'settings') { e.preventDefault(); return toggleSettings(); }
   if (e.key === 'Escape' && ui.expanded && !e.defaultPrevented) { e.preventDefault(); widget.collapse(); return; }
   if (e.target.id === 'prompt' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {

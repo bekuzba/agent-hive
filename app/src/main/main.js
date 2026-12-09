@@ -1,5 +1,5 @@
 'use strict';
-const { globalShortcut, app, BrowserWindow, ipcMain, screen, dialog, shell, Tray, Menu, nativeImage, Notification } = require('electron');
+const { clipboard, globalShortcut, app, BrowserWindow, ipcMain, screen, dialog, shell, Tray, Menu, nativeImage, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -441,7 +441,7 @@ function buildState() {
     home: require('os').homedir(),
     platform: process.platform,
     version: app.getVersion(),
-    links: { repo: !!links.repo, donate: !!links.donate, license: !!links.license },
+    links: { usdtTrc20: links.donate.usdtTrc20 },
     now: Date.now(),
   };
 }
@@ -695,9 +695,10 @@ function registerIpc() {
     return { ok: true, hotkey: acc };
   });
   handle('open-link', (key) => {   // только известные ключи, произвольные адреса не открываем
-    const url = ['repo', 'donate', 'license'].includes(key) ? links[key] : null;
+    const url = key === 'sponsors' ? links.donate.sponsors : ['repo', 'license'].includes(key) ? links[key] : null;
     if (url && /^https:\/\//.test(url)) return shell.openExternal(url);
   });
+  handle('copy-usdt', () => { clipboard.writeText(links.donate.usdtTrc20); return true; });   // адрес берётся из констант, не из renderer
   handle('play-sound', () => playSound());   // «Проверить» играет всегда
   handle('quit', () => app.quit());
 }

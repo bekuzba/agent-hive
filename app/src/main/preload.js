@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('widget', {
   resetPosition: () => invoke('reset-position'),
   playSound: () => invoke('play-sound'),
   openLink: (key) => invoke('open-link', key),
+  copyUsdt: () => invoke('copy-usdt'),
   setHotkey: (acc) => invoke('set-hotkey', acc),
   openNotifSettings: () => invoke('open-notif-settings'),
   quit: () => invoke('quit'),
