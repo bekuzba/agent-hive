@@ -38,4 +38,9 @@ function flattenPrompt(s) {
   return String(s || '').replace(/\r?\n/g, ' ').trim();
 }
 
-module.exports = { run, ancestors, shQuote, psQuote, flattenPrompt };
+// Первый существующий файл из списка кандидатов (fileExists можно подменить в тестах).
+function firstExisting(candidates, fileExists = (f) => { try { return require('fs').statSync(f).isFile(); } catch { return false; } }) {
+  return candidates.find((c) => c && fileExists(c)) || null;
+}
+
+module.exports = { firstExisting, run, ancestors, shQuote, psQuote, flattenPrompt };

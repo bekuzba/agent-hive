@@ -672,14 +672,13 @@ function registerIpc() {
     const t = terminals.find((x) => x.id === terminal) ? terminal : (prefs.defaultTerminal || (terminals[0] && terminals[0].id));
     if (!t) throw new Error('[noTerminal] no supported terminal found');
     if (!fs.existsSync(cwd)) throw new Error('[folder] folder does not exist');
-    const claudePath = platform.findClaude ? await platform.findClaude().catch(() => null) : 'unknown';
-    await platform.launchTerminal(t, cwd, String(prompt || '').slice(0, 8000));
+    const res = await platform.launchTerminal(t, cwd, String(prompt || '').slice(0, 8000));
     prefs.lastDir = cwd;
     prefs.defaultTerminal = t;
     prefs.recentDirs = [cwd, ...prefs.recentDirs.filter((d) => d !== cwd)].slice(0, 10);
     savePrefs();
     pushState();
-    return claudePath ? { ok: true } : {
+    return (!res || res.claudePath !== null) ? { ok: true } : {
       ok: true,
       warning: 'claudeNotFound',
     };
