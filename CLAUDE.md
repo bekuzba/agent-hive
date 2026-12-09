@@ -13,8 +13,7 @@
 
 - Репозиторий: https://github.com/bekuzba/agent-hive. Публичный.
 - Лицензия MIT. Автор в git: `bekuzba <bekuzba@users.noreply.github.com>`.
-- Текущая версия **0.2.1**. Платформы: macOS (dmg x64) и Windows (NSIS exe), обе без подписи.
-- Следующая версия **0.3.0** — Linux.
+- Текущая версия **0.3.0**. Платформы: macOS (dmg x64), Windows (NSIS exe) и Linux (AppImage, deb), без подписи.
 
 
 ## Устройство

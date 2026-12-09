@@ -4,12 +4,18 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-09
+
+**Linux support is new** (AppImage and .deb). Auto-update starts working from this version. **After updating, press «Подключить» (Connect) once in Settings** so the hooks are refreshed.
+
+
 ### Added
 - When Claude Code isn't installed, the Terminal tab shows a "Claude Code not found" card with an **Install Claude Code** button (opens a terminal with the official install command and waits for Enter; nothing is installed silently), a docs link and a re-check. Strings in all 5 languages.
 
+
 ### Fixed
 - Windows: the Terminal prompt could stop accepting input after a launch (the field was disabled during launch and lost focus). It is now read-only while launching and refocused afterwards.
-### Added (Linux, 0.3.0 in progress)
+### Added (Linux)
 - `platform/linux`: terminal detection and launch, X11 session-window activation (`wmctrl`/`xdotool`, `WINDOWID`), Wayland fallback, XDG autostart, absolute `claude` path.
 - Dismissible Linux hints in Settings (Wayland, missing `wmctrl`/`xdotool`, GNOME tray, compositing).
 - `dist:linux` script and AppImage + `.deb` job in the release workflow.
@@ -29,12 +35,6 @@ Bug-fix release. **After updating, press «Подключить» (Connect) once
 - Question state: the tray/overlay icon keeps a visible purple ring (B-07).
 - Session and agent tracking: fresh hook events win over stale session files; sub-agents are tracked via `SubagentStart`/`SubagentStop`; `PostToolUseFailure` hook is installed; `AskUserQuestion` is no longer auto-answered; added `diag.json` for diagnostics.
 - Release workflow: macOS build is x64 only so the `.dmg` name does not collide.
-
-## [0.3.0] — planned
-
-### Added
-- Linux support: terminals (gnome-terminal, konsole, kitty, alacritty, xterm), session window focus on X11 (`wmctrl`/`xdotool`) with a fallback on Wayland, in-app hints for compositor, tray and hotkey limits.
-- `AppImage` and `.deb` builds attached to GitHub Releases.
 
 ## [0.2.0] — planned
 

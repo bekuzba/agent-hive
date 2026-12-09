@@ -18,12 +18,13 @@ Overlay icon and panel, live status, sub-agents, permission cards, session detai
 - [x] Rename to Hive, new icon, automated releases
 - [ ] Public repository
 
-## Then — 0.3.0: Linux (approved, after the public release)
-- [ ] `platform/linux`: terminals (gnome-terminal, konsole, kitty, alacritty, xterm — only installed ones are offered)
-- [ ] Focusing a session's window: `wmctrl`/`xdotool` on X11; on Wayland a fallback (open a terminal), because Wayland does not let apps raise other windows
-- [ ] Clear hints where Linux differs: transparency needs a compositing window manager, the GNOME tray needs the AppIndicator extension, global hotkeys are limited on Wayland
-- [ ] `AppImage` and `.deb` builds (optionally `.rpm`) in the release workflow
-- [ ] Tested on Ubuntu (X11 and Wayland) and KDE Plasma
+## 0.3.0: Linux — released
+- [x] `platform/linux`: terminals (gnome-terminal, konsole, kitty, alacritty, xterm — only installed ones are offered)
+- [x] Focusing a session's window: `wmctrl`/`xdotool` on X11; on Wayland a fallback (open a terminal), because Wayland does not let apps raise other windows
+- [x] Clear hints where Linux differs: transparency needs a compositing window manager, the GNOME tray needs the AppIndicator extension, global hotkeys are limited on Wayland
+- [x] `AppImage` and `.deb` builds (optionally `.rpm`) in the release workflow
+- [ ] Tested on Ubuntu (X11 and Wayland) and KDE Plasma — pending on real machines
+- [x] Auto-update from GitHub Releases (Windows/AppImage download in background; macOS/.deb show a Download button)
 
 ## Later — ideas, not committed
 - Highlight actions that run suspiciously long (amber time after 5 minutes)
