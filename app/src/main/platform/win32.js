@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
-const { run, ancestors, psQuote, flattenPrompt } = require('./common');
+const { run, ancestors, psQuote, flattenPrompt, firstExisting } = require('./common');
 
 const TERMINALS = [
   { id: 'wt', name: 'Windows Terminal' },
@@ -41,24 +41,26 @@ function tempDir() {
 }
 
 // PowerShell-скрипт: & claude '<текст>' в нужной папке; окно остаётся открытым (-NoExit).
-function psScript(cwd, prompt) {
+function psScript(cwd, prompt, claudePath) {
   const p = flattenPrompt(prompt);
+  const bin = claudePath ? psQuote(claudePath) : 'claude';
   return [
     `Set-Location -LiteralPath ${psQuote(cwd)}`,
-    p ? `& claude ${psQuote(p)}` : '& claude',
+    p ? `& ${bin} ${psQuote(p)}` : `& ${bin}`,
     '',
   ].join('\r\n');
 }
 
 // cmd: двойные кавычки внутри аргумента нельзя надёжно экранировать — заменяем на ',
 // % удваиваем (в .bat-файле), спецсимволы внутри кавычек безопасны.
-function cmdScript(cwd, prompt) {
+function cmdScript(cwd, prompt, claudePath) {
   const p = flattenPrompt(prompt).replace(/"/g, "'").replace(/%/g, '%%');
   return [
     '@echo off',
     'chcp 65001 >nul',
     `cd /d "${String(cwd).replace(/%/g, '%%')}"`,
-    p ? `claude "${p}"` : 'claude',
+    // call — чтобы .cmd-обёртка npm корректно отработала
+    `${claudePath ? `call "${String(claudePath).replace(/%/g, '%%')}"` : 'claude'}${p ? ` "${p}"` : ''}`,
     '',
   ].join('\r\n');
 }
@@ -74,28 +76,29 @@ function spawnDetached(file, args, cwd) {
 
 async function launchTerminal(id, cwd, prompt) {
   if (!fs.existsSync(cwd)) throw new Error(`[folder] folder not found: ${cwd}`);
+  const claudePath = await findClaude().catch(() => null);
   const dir = tempDir();
   const ps1 = path.join(dir, 'claude.ps1');
   // BOM — чтобы Windows PowerShell 5.1 прочитал кириллицу как UTF-8.
-  fs.writeFileSync(ps1, '\uFEFF' + psScript(cwd, prompt), 'utf8');
+  fs.writeFileSync(ps1, '\uFEFF' + psScript(cwd, prompt, claudePath), 'utf8');
   const psArgs = ['-NoLogo', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', ps1];
   switch (id) {
     case 'wt': {
       const wt = wtPath();
       if (!wt) throw new Error('[terminal:Windows Terminal] not installed');
       await spawnDetached(wt, ['-d', cwd, systemExe('powershell.exe'), ...psArgs], cwd);
-      return { terminal: 'wt' };
+      return { terminal: 'wt', claudePath };
     }
     case 'cmd': {
       const bat = path.join(dir, 'claude.bat');
-      fs.writeFileSync(bat, cmdScript(cwd, prompt), 'utf8');
+      fs.writeFileSync(bat, cmdScript(cwd, prompt, claudePath), 'utf8');
       await spawnDetached(systemExe('cmd.exe'), ['/k', bat], cwd);
-      return { terminal: 'cmd' };
+      return { terminal: 'cmd', claudePath };
     }
     case 'powershell':
     default:
       await spawnDetached(systemExe('powershell.exe'), psArgs, cwd);
-      return { terminal: 'powershell' };
+      return { terminal: 'powershell', claudePath };
   }
 }
 
@@ -183,8 +186,27 @@ module.exports = {
   processTable, hostApp, activateSession, encodePs,
 };
 
+// Типичные места установки claude: нативный установщик (.local\\bin), npm (%APPDATA%\\npm).
+function claudeCandidates() {
+  const h = os.homedir();
+  const appData = process.env.APPDATA || path.join(h, 'AppData', 'Roaming');
+  const local = process.env.LOCALAPPDATA || path.join(h, 'AppData', 'Local');
+  return [
+    path.join(h, '.local', 'bin', 'claude.exe'),
+    path.join(h, '.claude', 'local', 'claude.exe'),
+    path.join(appData, 'npm', 'claude.cmd'),
+    path.join(local, 'Programs', 'claude', 'claude.exe'),
+  ];
+}
+
 async function findClaude() {
+  const known = firstExisting(claudeCandidates());
+  if (known) return known;
   const r = await run(systemExe('where.exe'), ['claude'], { timeout: 6000 });
-  return r.ok ? r.stdout.split(/\r?\n/)[0].trim() || null : null;
+  if (!r.ok) return null;
+  const lines = r.stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  // .exe/.cmd/.bat предпочтительнее: where может вернуть и «голый» shell-скрипт npm без расширения.
+  return lines.find((l) => /\.(exe|cmd|bat)$/i.test(l)) || lines[0] || null;
 }
 module.exports.findClaude = findClaude;
+module.exports.claudeCandidates = claudeCandidates;

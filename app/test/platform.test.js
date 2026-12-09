@@ -125,3 +125,41 @@ test('Windows: команда хука — пути с прямыми слэша
   assert.equal(c.event, 'curl -s -o /dev/null -K "C:/Users/Анна Ли/.claude/widget/claude-widget-event.curlrc" --data-binary @- || true');
   assert.match(c.permission, /^curl -s -K "C:\/Users\/Анна Ли\/\.claude\/widget\/claude-widget-permission\.curlrc" --data-binary @- \|\| true$/);
 });
+
+test('macOS: скрипт запуска использует абсолютный путь к claude (без PATH)', () => {
+  const s = darwin.launchScript('/tmp/p', 'hi', "/Users/o'b/.local/bin/claude");
+  assert.match(s, /\.local\/bin\/claude/);
+  assert.match(darwin.warpLaunchConfig('/tmp', '', '/Users/me/.local/bin/claude'), /exec: "'\/Users\/me\/\.local\/bin\/claude'"/);
+});
+
+test('macOS: скрипт с абсолютным путём находит claude вне PATH', { skip: process.platform === 'win32' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-abs-'));
+  const bin = path.join(dir, 'hidden bin');
+  fs.mkdirSync(bin);
+  const fake = path.join(bin, 'claude');
+  fs.writeFileSync(fake, `#!/bin/sh\nprintf '%s' "$1" > "${dir}/out.txt"\n`, { mode: 0o755 });
+  const script = darwin.launchScript(dir, 'ok', fake).replace(/^exec .*$/m, '').replace(/^clear$/m, '');
+  const file = path.join(dir, 'run.sh');
+  fs.writeFileSync(file, script, { mode: 0o755 });
+  execFileSync('/bin/sh', [file], { env: { ...process.env, SHELL: '/bin/sh', PATH: '/usr/bin:/bin', ENV: '' } });
+  assert.equal(fs.readFileSync(path.join(dir, 'out.txt'), 'utf8'), 'ok');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('Windows: скрипты используют абсолютный путь к claude', () => {
+  const exe = "C:\\Users\\O'B\\.local\\bin\\claude.exe";
+  assert.match(win32.psScript('C:\\p', 'hi', exe), /& 'C:\\Users\\O''B\\\.local\\bin\\claude\.exe' 'hi'/);
+  assert.match(win32.cmdScript('C:\\p', 'hi', 'C:\\Users\\me\\AppData\\Roaming\\npm\\claude.cmd'), /call "C:\\Users\\me\\AppData\\Roaming\\npm\\claude\.cmd" "hi"/);
+  assert.match(win32.cmdScript('C:\\p', '', exe), /call "[^"]*claude\.exe"\r?\n/);
+});
+
+test('firstExisting: берёт первый существующий кандидат', () => {
+  const { firstExisting } = require('../src/main/platform/common');
+  assert.equal(firstExisting(['/a', '/b', '/c'], (f) => f !== '/a'), '/b');
+  assert.equal(firstExisting(['/a'], () => false), null);
+});
+
+test('claudeCandidates: включает ~/.local/bin', () => {
+  assert.ok(darwin.claudeCandidates().includes(path.join(os.homedir(), '.local', 'bin', 'claude')));
+  assert.ok(win32.claudeCandidates().some((c) => /\.local[\\/]bin[\\/]claude\.exe$/.test(c)));
+});

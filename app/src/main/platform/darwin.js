@@ -4,7 +4,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { run, ancestors, shQuote, flattenPrompt } = require('./common');
+const { run, ancestors, shQuote, flattenPrompt, firstExisting } = require('./common');
 
 const TERMINALS = [
   { id: 'terminal', name: 'Terminal', apps: ['/System/Applications/Utilities/Terminal.app', '/Applications/Utilities/Terminal.app'] },
@@ -26,9 +26,11 @@ async function detectTerminals() {
 
 // Скрипт, который терминал выполнит в новом окне: cd в папку, claude "<текст>",
 // затем интерактивная оболочка пользователя (чтобы окно не закрылось).
-function launchScript(cwd, prompt) {
+function launchScript(cwd, prompt, claudePath) {
   const p = flattenPrompt(prompt);
-  const claudeCmd = p ? `claude ${shQuote(p)}` : 'claude';
+  // Абсолютный путь, найденный приложением, не зависит от PATH login-оболочки.
+  const bin = claudePath ? shQuote(claudePath) : 'claude';
+  const claudeCmd = p ? `${bin} ${shQuote(p)}` : bin;
   return [
     '#!/bin/sh',
     `cd ${shQuote(cwd)} || exit 1`,
@@ -41,17 +43,18 @@ function launchScript(cwd, prompt) {
   ].join('\n');
 }
 
-function writeTempScript(cwd, prompt) {
+function writeTempScript(cwd, prompt, claudePath) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-widget-'));
   const file = path.join(dir, 'claude.command');
-  fs.writeFileSync(file, launchScript(cwd, prompt), { mode: 0o700 });
+  fs.writeFileSync(file, launchScript(cwd, prompt, claudePath), { mode: 0o700 });
   setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} }, 120000).unref();
   return file;
 }
 
-function warpLaunchConfig(cwd, prompt) {
+function warpLaunchConfig(cwd, prompt, claudePath) {
   const p = flattenPrompt(prompt);
-  const cmd = p ? `claude ${shQuote(p)}` : 'claude';
+  const bin = claudePath ? shQuote(claudePath) : 'claude';
+  const cmd = p ? `${bin} ${shQuote(p)}` : bin;
   // YAML: значения в двойных кавычках с экранированием.
   const y = (s) => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
   return [
@@ -73,17 +76,18 @@ async function launchTerminal(id, cwd, prompt) {
   const app = appPath(t);
   if (!app) throw new Error(`[terminal:${t.name}] not installed`);
   if (!fs.existsSync(cwd)) throw new Error(`[folder] folder not found: ${cwd}`);
+  const claudePath = await findClaude().catch(() => null);
   let r;
   switch (t.id) {
     case 'terminal':
     case 'iterm2': {
       // .command-файл открывается в новом окне без прав Automation.
-      const script = writeTempScript(cwd, prompt);
+      const script = writeTempScript(cwd, prompt, claudePath);
       r = await run('open', ['-a', app, script]);
       break;
     }
     case 'ghostty': {
-      const script = writeTempScript(cwd, prompt);
+      const script = writeTempScript(cwd, prompt, claudePath);
       r = await run('open', ['-na', app, '--args', `--working-directory=${cwd}`, '-e', script]);
       break;
     }
@@ -91,7 +95,7 @@ async function launchTerminal(id, cwd, prompt) {
       // Warp запускает команды через launch configuration + URI-схему.
       const dir = path.join(os.homedir(), '.warp', 'launch_configurations');
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, 'claude-widget.yaml'), warpLaunchConfig(cwd, prompt));
+      fs.writeFileSync(path.join(dir, 'claude-widget.yaml'), warpLaunchConfig(cwd, prompt, claudePath));
       r = await run('open', ['warp://launch/claude-widget.yaml']);
       break;
     }
@@ -99,7 +103,7 @@ async function launchTerminal(id, cwd, prompt) {
       throw new Error(`[terminal:${id}] unknown terminal`);
   }
   if (!r.ok) throw new Error(r.stderr.trim() || `[terminal:${t.name}] failed to open`);
-  return { terminal: t.id };
+  return { terminal: t.id, claudePath };
 }
 
 // ---------- дерево процессов ----------
@@ -198,11 +202,28 @@ module.exports = {
   processTable, guiOf, hostApp, activateSession,
 };
 
-// Есть ли claude в PATH оболочки пользователя (с профилем: ~/.zprofile, ~/.zshrc).
+// Типичные места установки claude (нативный установщик, npm, Homebrew).
+function claudeCandidates() {
+  const h = os.homedir();
+  return [
+    path.join(h, '.local', 'bin', 'claude'),
+    path.join(h, '.claude', 'local', 'claude'),
+    path.join(h, '.npm-global', 'bin', 'claude'),
+    path.join(h, '.volta', 'bin', 'claude'),
+    '/opt/homebrew/bin/claude',
+    '/usr/local/bin/claude',
+  ];
+}
+
+// Абсолютный путь к claude: сначала известные места (быстро), затем PATH оболочки
+// пользователя (с профилем: ~/.zprofile, ~/.zshrc).
 async function findClaude() {
+  const known = firstExisting(claudeCandidates());
+  if (known) return known;
   const sh = process.env.SHELL || '/bin/zsh';
   const r = await run(sh, ['-l', '-i', '-c', 'command -v claude'], { timeout: 6000 });
-  const line = r.stdout.split('\n').map((s) => s.trim()).find((s) => /claude$/.test(s));
+  const line = r.stdout.split('\n').map((s) => s.trim()).find((s) => path.isAbsolute(s) && /claude$/.test(s));
   return line || null;
 }
 module.exports.findClaude = findClaude;
+module.exports.claudeCandidates = claudeCandidates;
