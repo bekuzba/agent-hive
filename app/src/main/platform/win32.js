@@ -100,9 +100,14 @@ function cmdInstallScript(cwd, inst) {
 }
 
 function spawnDetached(file, args, cwd) {
+  // Из GUI-процесса Electron прямой spawn консольной программы (detached + stdio:'ignore') консоль не создаёт,
+  // а stdin=NUL заставляет powershell -NoExit сразу выйти: окно не появляется. `start` открывает настоящее окно.
+  const q = (x) => `"${String(x).replace(/"/g, '')}"`;
+  const line = `start "" ${[file, ...args].map(q).join(' ')}`;
   return new Promise((resolve, reject) => {
-    // detached на Windows = новое консольное окно для консольных программ.
-    const child = spawn(file, args, { cwd, detached: true, stdio: 'ignore', windowsHide: false });
+    const child = spawn(systemExe('cmd.exe'), ['/d', '/s', '/c', `"${line}"`], {
+      cwd, detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true,
+    });
     child.once('error', reject);
     child.once('spawn', () => { child.unref(); resolve(); });
   });
