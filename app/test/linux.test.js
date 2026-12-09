@@ -34,7 +34,7 @@ test('Linux: команды запуска пяти терминалов (пап
   assert.equal(linux.TERMINALS.length, 5);
 });
 
-test('Linux: which и envHints (подмена файловой системы)', () => {
+test('Linux: which и envHints (подмена файловой системы)', { skip: process.platform === 'win32' }, () => {
   const env = { PATH: '/opt/bin', XDG_SESSION_TYPE: 'x11', XDG_CURRENT_DESKTOP: 'ubuntu:GNOME' };
   const exists = (f) => f === '/opt/bin/wmctrl';
   assert.equal(linux.which('wmctrl', env, exists), '/opt/bin/wmctrl');
@@ -55,7 +55,7 @@ test('Linux: разбор wmctrl -lp', () => {
   assert.deepEqual(linux.parseWmctrl(out), [{ id: '0x04600003', pid: 1234 }, { id: '0x05000007', pid: 5678 }]);
 });
 
-test('Linux: автозапуск пишет корректный .desktop и удаляет его', () => {
+test('Linux: автозапуск пишет корректный .desktop и удаляет его', { skip: process.platform === 'win32' }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-auto-'));
   const file = linux.autostartFile(dir, {});
   assert.equal(file, path.join(dir, '.config', 'autostart', 'hive.desktop'));
