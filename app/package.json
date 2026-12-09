@@ -11,7 +11,8 @@
     "postinstall": "node node_modules/electron/install.js",
     "sync-design": "node scripts/sync-design.js",
     "dist:mac": "electron-builder --mac",
-    "dist:win": "electron-builder --win"
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
   },
   "devDependencies": {
     "electron": "^45.6.2",
@@ -51,8 +52,17 @@
       "artifactName": "Hive-Setup-${version}.${ext}"
     },
     "linux": {
-      "icon": "build/icon.png"
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development",
+      "icon": "build/icon.png",
+      "maintainer": "bekuzba <bekuzba@users.noreply.github.com>",
+      "synopsis": "Desktop companion for Claude Code",
+      "artifactName": "Hive-${version}-${arch}.${ext}"
     }
   },
-  "private": true
+  "private": true,
+  "homepage": "https://github.com/bekuzba/agent-hive"
 }

@@ -20,8 +20,12 @@ const { computePanelBounds, zoneContains, iconSize, panelSize, resizeKeepingCent
 
 const IS_MAC = process.platform === 'darwin';
 const IS_WIN = process.platform === 'win32';
+const IS_LINUX = process.platform === 'linux';
 const POLL_MS = 80;
 const SESSIONS_POLL_MS = 1500;
+
+// Linux: прозрачные окна требуют ARGB-визуала (и композитора в оконном менеджере).
+if (IS_LINUX) app.commandLine.appendSwitch('enable-transparent-visuals');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -433,7 +437,9 @@ function buildState() {
       hotkey: prefs.hotkey,
       notifBlocked,
       welcomeSeen: prefs.welcomeSeen,
+      hintsDismissed: prefs.hintsDismissed,
     },
+    linux: IS_LINUX ? platform.envHints() : null,
     systemLocale: app.getLocale(),
     systemLocales: app.getPreferredSystemLanguages ? app.getPreferredSystemLanguages() : [],
     terminals,
@@ -625,6 +631,10 @@ function registerIpc() {
       case 'soundDone': prefs.soundDone = !!value; break;
       case 'soundOnQuestion': prefs.soundOnQuestion = !!value; break;
       case 'welcomeSeen': prefs.welcomeSeen = !!value; break;
+      case 'dismissHint':
+        if (!config.LINUX_HINTS.includes(value)) return false;
+        if (!prefs.hintsDismissed.includes(value)) prefs.hintsDismissed = [...prefs.hintsDismissed, value];
+        break;
       case 'openMode':
         if (!config.OPEN_MODES.includes(value)) return false;
         prefs.openMode = value; hoverSince = 0; outsideSince = 0;
@@ -655,7 +665,7 @@ function registerIpc() {
       case 'defaultTerminal': if (terminals.some((t) => t.id === value)) prefs.defaultTerminal = value; break;
       case 'openAtLogin':
         prefs.openAtLogin = !!value;
-        try { app.setLoginItemSettings({ openAtLogin: prefs.openAtLogin }); } catch {}
+        try { if (IS_LINUX) platform.setAutostart(prefs.openAtLogin); else app.setLoginItemSettings({ openAtLogin: prefs.openAtLogin }); } catch {}
         break;
       default: return false;
     }
@@ -698,7 +708,7 @@ function registerIpc() {
 
   handle('reset-position', () => resetPosition());
   handle('open-path', (p) => { if (typeof p === 'string' && path.isAbsolute(p)) shell.openPath(p); });
-  handle('open-notif-settings', () => shell.openExternal(IS_MAC ? 'x-apple.systempreferences:com.apple.Notifications-Settings.extension' : 'ms-settings:notifications'));
+  handle('open-notif-settings', () => IS_LINUX ? null : shell.openExternal(IS_MAC ? 'x-apple.systempreferences:com.apple.Notifications-Settings.extension' : 'ms-settings:notifications'));
   handle('set-hotkey', (acc) => {
     acc = typeof acc === 'string' ? acc.slice(0, 60) : '';
     if (!registerHotkey(acc)) return { ok: false, error: 'taken', hotkey: prefs.hotkey };
@@ -752,7 +762,7 @@ app.whenReady().then(async () => {
   if (IS_WIN) app.setAppUserModelId('io.github.agenthive.hive');   // нужен для уведомлений Windows
   if (IS_MAC && app.dock) app.dock.hide();
   terminals = await platform.detectTerminals().catch(() => []);
-  try { prefs.openAtLogin = app.getLoginItemSettings().openAtLogin; } catch {}
+  try { prefs.openAtLogin = IS_LINUX ? platform.getAutostart() : app.getLoginItemSettings().openAtLogin; } catch {}
   registerIpc();
   await startServer();
   refreshHooksStatus();

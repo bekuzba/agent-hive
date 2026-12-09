@@ -16,6 +16,7 @@ test('трей: картинки на 4 состояния существуют 
   }
   assert.match(trayImagePath('working', 'darwin'), /tray-workingTemplate\.png$/);
   assert.match(trayImagePath('bogus', 'win32'), /tray-idle\.ico$/);
+  assert.match(trayImagePath('done', 'linux'), /tray-done-32\.png$/);
 });
 
 test('overallState: вопрос > работает > готово > простой', () => {

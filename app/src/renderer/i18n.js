@@ -7,7 +7,54 @@
   const LANGS = ['en', 'ru', 'es', 'zh-CN', 'ja'];
 
   // Строки, которых нет в design/i18n (сейчас все перенесены дизайнером).
-  const EXTRA = { en: {}, ru: {}, es: {}, 'zh-CN': {}, ja: {} };
+  const EXTRA = {
+    // Подсказки Linux (D-21) — временные тексты разработчика; дизайнер переносит в design/i18n и переводит на es/zh-CN/ja.
+    en: {
+      'linux.gotIt': 'Got it',
+      'linux.wayland': 'Wayland: a global hotkey may not work, and Hive cannot raise another app\'s window. Shortcuts inside the panel still work.',
+      'linux.tools': 'Install wmctrl or xdotool so "Open window" can raise a session\'s terminal (X11).',
+      'linux.tray': 'GNOME hides tray icons without the AppIndicator extension. Hive works without the tray.',
+      'linux.compositor': 'If the icon has a black square behind it, turn on compositing in your window manager (transparency needs it).',
+      'linux.errWayland': 'Wayland does not let apps raise other windows — switch to the terminal yourself.',
+      'linux.errTools': 'Install wmctrl or xdotool to open session windows.',
+    },
+    ru: {
+      'linux.gotIt': 'Понятно',
+      'linux.wayland': 'Wayland: глобальная горячая клавиша может не сработать, а Hive не может поднять окно другого приложения. Клавиши внутри панели работают.',
+      'linux.tools': 'Установите wmctrl или xdotool, чтобы «Открыть окно» поднимало терминал сессии (X11).',
+      'linux.tray': 'GNOME скрывает значки в трее без расширения AppIndicator. Hive работает и без трея.',
+      'linux.compositor': 'Если за иконкой чёрный квадрат, включите композитинг в оконном менеджере (для прозрачности он нужен).',
+      'linux.errWayland': 'Wayland не позволяет приложениям поднимать чужие окна — переключитесь на терминал сами.',
+      'linux.errTools': 'Установите wmctrl или xdotool, чтобы открывать окна сессий.',
+    },
+    es: {
+      'linux.gotIt': 'Entendido',
+      'linux.wayland': 'Wayland: el atajo global puede no funcionar y Hive no puede traer al frente la ventana de otra app. Los atajos dentro del panel sí funcionan.',
+      'linux.tools': 'Instala wmctrl o xdotool para que «Abrir ventana» pueda traer al frente el terminal de la sesión (X11).',
+      'linux.tray': 'GNOME oculta los iconos de la bandeja sin la extensión AppIndicator. Hive funciona sin la bandeja.',
+      'linux.compositor': 'Si detrás del icono aparece un cuadrado negro, activa la composición en tu gestor de ventanas (la transparencia la necesita).',
+      'linux.errWayland': 'Wayland no permite que las apps traigan al frente otras ventanas: cambia al terminal tú mismo.',
+      'linux.errTools': 'Instala wmctrl o xdotool para abrir las ventanas de las sesiones.',
+    },
+    'zh-CN': {
+      'linux.gotIt': '知道了',
+      'linux.wayland': 'Wayland：全局快捷键可能无法使用，Hive 也无法把其他应用的窗口置前。面板内的快捷键仍然可用。',
+      'linux.tools': '请安装 wmctrl 或 xdotool，这样“打开窗口”才能把会话的终端置前（X11）。',
+      'linux.tray': '没有 AppIndicator 扩展时，GNOME 会隐藏托盘图标。没有托盘 Hive 也能正常使用。',
+      'linux.compositor': '如果图标后面出现黑色方块，请在窗口管理器中开启合成（透明效果需要它）。',
+      'linux.errWayland': 'Wayland 不允许应用把其他窗口置前，请自行切换到终端。',
+      'linux.errTools': '请安装 wmctrl 或 xdotool 以打开会话窗口。',
+    },
+    ja: {
+      'linux.gotIt': '了解',
+      'linux.wayland': 'Wayland：グローバルショートカットが動作しない場合があり、Hive は他のアプリのウィンドウを前面に出せません。パネル内のショートカットは使えます。',
+      'linux.tools': '「ウィンドウを開く」でセッションのターミナルを前面に出すには、wmctrl または xdotool をインストールしてください（X11）。',
+      'linux.tray': 'GNOME は AppIndicator 拡張がないとトレイアイコンを隠します。トレイなしでも Hive は動作します。',
+      'linux.compositor': 'アイコンの背後に黒い四角が表示される場合は、ウィンドウマネージャーでコンポジットを有効にしてください（透過に必要です）。',
+      'linux.errWayland': 'Wayland ではアプリが他のウィンドウを前面に出せません。ご自身でターミナルに切り替えてください。',
+      'linux.errTools': 'セッションのウィンドウを開くには wmctrl または xdotool をインストールしてください。',
+    },
+  };
 
   // Системная локаль → один из пяти языков, иначе en.
   function matchLocale(loc) {

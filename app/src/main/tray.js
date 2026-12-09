@@ -6,10 +6,12 @@ const { iconHidden } = require('./overall');
 const ASSETS = path.join(__dirname, 'assets', 'tray');
 const STATES = ['idle', 'working', 'question', 'done'];
 
-// Путь к картинке состояния: macOS — template (Electron сам берёт @2x), Windows — .ico (16+32).
+// Путь к картинке состояния: macOS — template (Electron сам берёт @2x), Windows — .ico (16+32), Linux — png 32.
 function trayImagePath(state, platform = process.platform) {
   const s = STATES.includes(state) ? state : 'idle';
-  return path.join(ASSETS, platform === 'darwin' ? `tray-${s}Template.png` : `tray-${s}.ico`);
+  if (platform === 'darwin') return path.join(ASSETS, `tray-${s}Template.png`);
+  if (platform === 'linux') return path.join(ASSETS, `tray-${s}-32.png`);   // трей Linux (SNI/AppIndicator) не читает .ico
+  return path.join(ASSETS, `tray-${s}.ico`);
 }
 
 // Шаблон меню (чистая функция — тестируется без Electron). deps: { t, prefs, now, on: {open, dnd, hide(ms|-1), show, settings, quit} }

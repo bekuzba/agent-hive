@@ -4,7 +4,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { run, ancestors, shQuote, flattenPrompt, firstExisting } = require('./common');
+const { run, ancestors, shQuote, flattenPrompt, firstExisting, launchScript: commonLaunchScript } = require('./common');
 
 const TERMINALS = [
   { id: 'terminal', name: 'Terminal', apps: ['/System/Applications/Utilities/Terminal.app', '/Applications/Utilities/Terminal.app'] },
@@ -26,22 +26,7 @@ async function detectTerminals() {
 
 // Скрипт, который терминал выполнит в новом окне: cd в папку, claude "<текст>",
 // затем интерактивная оболочка пользователя (чтобы окно не закрылось).
-function launchScript(cwd, prompt, claudePath) {
-  const p = flattenPrompt(prompt);
-  // Абсолютный путь, найденный приложением, не зависит от PATH login-оболочки.
-  const bin = claudePath ? shQuote(claudePath) : 'claude';
-  const claudeCmd = p ? `${bin} ${shQuote(p)}` : bin;
-  return [
-    '#!/bin/sh',
-    `cd ${shQuote(cwd)} || exit 1`,
-    'clear',
-    'USER_SHELL="${SHELL:-/bin/zsh}"',
-    // -l -i: подхватить PATH из профиля пользователя (claude обычно в ~/.local/bin и т.п.)
-    `"$USER_SHELL" -l -i -c ${shQuote(claudeCmd)}`,
-    'exec "$USER_SHELL" -l',
-    '',
-  ].join('\n');
-}
+const launchScript = (cwd, prompt, claudePath) => commonLaunchScript(cwd, prompt, claudePath, '/bin/zsh');
 
 function writeTempScript(cwd, prompt, claudePath) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-widget-'));

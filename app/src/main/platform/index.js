@@ -1,8 +1,9 @@
 'use strict';
-// Платформенный слой: одинаковый интерфейс для macOS и Windows.
-// Linux не целевая платформа, но код не падает: терминалы не находятся, активация недоступна.
+// Платформенный слой: одинаковый интерфейс для macOS, Windows и Linux.
+// Остальные ОС: код не падает, терминалы не находятся, активация недоступна.
 const impl = process.platform === 'win32' ? require('./win32')
   : process.platform === 'darwin' ? require('./darwin')
+  : process.platform === 'linux' ? require('./linux')
   : {
     detectTerminals: async () => [],
     launchTerminal: async () => { throw new Error('unsupported platform'); },
