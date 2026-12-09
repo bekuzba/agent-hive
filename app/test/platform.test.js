@@ -163,3 +163,56 @@ test('claudeCandidates: включает ~/.local/bin', () => {
   assert.ok(darwin.claudeCandidates().includes(path.join(os.homedir(), '.local', 'bin', 'claude')));
   assert.ok(win32.claudeCandidates().some((c) => /\.local[\\/]bin[\\/]claude\.exe$/.test(c)));
 });
+
+// ---------- установка Claude Code ----------
+const installer = require('../src/main/install');
+const links = require('../src/main/links');
+
+test('install: официальные команды из документации Claude Code', () => {
+  assert.equal(installer.installCommand('sh').show, 'curl -fsSL https://claude.ai/install.sh | bash');
+  assert.equal(installer.installCommand('powershell').show, 'irm https://claude.ai/install.ps1 | iex');
+  assert.equal(installer.installCommand('cmd').show, 'curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd');
+  assert.match(installer.installCommand('cmd').run, /&& call install\.cmd &&/);   // в .bat нужен call
+  assert.throws(() => installer.installCommand('fish'));
+  assert.match(installer.DOCS_URL, /^https:\/\/code\.claude\.com\//);
+  assert.equal(links.claudeDocs, installer.DOCS_URL);
+});
+
+test('install: оболочка по терминалу и платформе', () => {
+  assert.equal(installer.shellFor('darwin', 'terminal'), 'sh');
+  assert.equal(installer.shellFor('linux', 'gnome-terminal'), 'sh');
+  assert.equal(installer.shellFor('win32', 'wt'), 'powershell');
+  assert.equal(installer.shellFor('win32', 'powershell'), 'powershell');
+  assert.equal(installer.shellFor('win32', 'cmd'), 'cmd');
+});
+
+test('install: скрипты показывают команду и ждут Enter до запуска', () => {
+  const sh = darwin.installScript('/Users/me/my proj', installer.installCommand('sh'));
+  assert.ok(sh.indexOf('read _answer') > -1 && sh.indexOf('read _answer') < sh.indexOf('\ncurl -fsSL https://claude.ai/install.sh | bash\n'));
+  assert.match(sh, /cd '\/Users\/me\/my proj'/);
+  const ps = win32.psInstallScript('D:\\Youtube', installer.installCommand('powershell'));
+  assert.ok(ps.indexOf('Read-Host') > -1 && ps.indexOf('Read-Host') < ps.indexOf('\r\nirm https://claude.ai/install.ps1 | iex\r\n'));
+  const bat = win32.cmdInstallScript('D:\\Youtube', installer.installCommand('cmd'));
+  assert.ok(bat.indexOf('pause') > -1 && bat.indexOf('pause') < bat.indexOf('call install.cmd'));
+  assert.match(bat, /echo\s+curl -fsSL https:\/\/claude\.ai\/install\.cmd -o install\.cmd \^&\^& install\.cmd \^&\^& del install\.cmd/);
+});
+
+test('install: sh-скрипт реально проходит (поддельная команда), ждёт Enter', { skip: process.platform === 'win32' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-inst-'));
+  const inst = { show: 'echo INSTALLING', run: `echo ran > '${dir}/ran.txt'` };
+  const script = darwin.installScript(dir, inst).replace(/^clear$/m, '').replace(/^exec .*$/m, '');
+  const file = path.join(dir, 'i.sh');
+  fs.writeFileSync(file, script, { mode: 0o755 });
+  const out = execFileSync('/bin/sh', [file], { input: '\n' }).toString();
+  assert.match(out, /Press Enter/);
+  assert.ok(fs.existsSync(path.join(dir, 'ran.txt')));
+});
+
+test('Windows: PATH из реестра разбирается с раскрытием %VAR%, claude ищется в этих папках', () => {
+  const out = '\r\nHKEY_CURRENT_USER\\Environment\r\n    Path    REG_EXPAND_SZ    %USERPROFILE%\\.local\\bin;C:\\Tools;"D:\\My Bin"\r\n';
+  const dirs = win32.parseRegPath(out, { USERPROFILE: 'C:\\Users\\me' });
+  assert.deepEqual(dirs, ['C:\\Users\\me\\.local\\bin', 'C:\\Tools', 'D:\\My Bin']);
+  assert.deepEqual(win32.parseRegPath('no path here'), []);
+  const hit = win32.claudeInDirs(dirs, (f) => f === path.join('C:\\Tools', 'claude.cmd'));
+  assert.equal(hit, path.join('C:\\Tools', 'claude.cmd'));
+});

@@ -28,18 +28,36 @@ async function detectTerminals() {
 // затем интерактивная оболочка пользователя (чтобы окно не закрылось).
 const launchScript = (cwd, prompt, claudePath) => commonLaunchScript(cwd, prompt, claudePath, '/bin/zsh');
 
-function writeTempScript(cwd, prompt, claudePath) {
+// Установка Claude Code: показываем официальную команду и ждём Enter — ничего не ставится втихую.
+function installScript(cwd, inst) {
+  return [
+    '#!/bin/sh',
+    `cd ${shQuote(cwd)} || exit 1`,
+    'clear',
+    "echo 'Hive will run the official Claude Code installer:'",
+    `printf '\n  %s\n\n' ${shQuote(inst.show)}`,
+    "printf 'Press Enter to continue (close this window to cancel)... '",
+    'read _answer',
+    inst.run,
+    "printf '\nDone. Open a new terminal window and run: claude --version\n\n'",
+    'USER_SHELL="${SHELL:-/bin/zsh}"',
+    'exec "$USER_SHELL" -l',
+    '',
+  ].join('\n');
+}
+
+function writeTempScript(cwd, prompt, claudePath, content) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-widget-'));
   const file = path.join(dir, 'claude.command');
-  fs.writeFileSync(file, launchScript(cwd, prompt, claudePath), { mode: 0o700 });
+  fs.writeFileSync(file, content || launchScript(cwd, prompt, claudePath), { mode: 0o700 });
   setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} }, 120000).unref();
   return file;
 }
 
-function warpLaunchConfig(cwd, prompt, claudePath) {
+function warpLaunchConfig(cwd, prompt, claudePath, scriptFile) {
   const p = flattenPrompt(prompt);
   const bin = claudePath ? shQuote(claudePath) : 'claude';
-  const cmd = p ? `${bin} ${shQuote(p)}` : bin;
+  const cmd = scriptFile ? `/bin/sh ${shQuote(scriptFile)}` : p ? `${bin} ${shQuote(p)}` : bin;
   // YAML: значения в двойных кавычках с экранированием.
   const y = (s) => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
   return [
@@ -56,23 +74,25 @@ function warpLaunchConfig(cwd, prompt, claudePath) {
   ].join('\n');
 }
 
-async function launchTerminal(id, cwd, prompt) {
+// opts.install = installCommand('sh'): вместо claude запускается установщик Claude Code.
+async function launchTerminal(id, cwd, prompt, opts = {}) {
   const t = TERMINALS.find((x) => x.id === id) || TERMINALS[0];
   const app = appPath(t);
   if (!app) throw new Error(`[terminal:${t.name}] not installed`);
   if (!fs.existsSync(cwd)) throw new Error(`[folder] folder not found: ${cwd}`);
-  const claudePath = await findClaude().catch(() => null);
+  const claudePath = opts.install ? null : await findClaude().catch(() => null);
+  const content = opts.install ? installScript(cwd, opts.install) : null;
   let r;
   switch (t.id) {
     case 'terminal':
     case 'iterm2': {
       // .command-файл открывается в новом окне без прав Automation.
-      const script = writeTempScript(cwd, prompt, claudePath);
+      const script = writeTempScript(cwd, prompt, claudePath, content);
       r = await run('open', ['-a', app, script]);
       break;
     }
     case 'ghostty': {
-      const script = writeTempScript(cwd, prompt, claudePath);
+      const script = writeTempScript(cwd, prompt, claudePath, content);
       r = await run('open', ['-na', app, '--args', `--working-directory=${cwd}`, '-e', script]);
       break;
     }
@@ -80,7 +100,7 @@ async function launchTerminal(id, cwd, prompt) {
       // Warp запускает команды через launch configuration + URI-схему.
       const dir = path.join(os.homedir(), '.warp', 'launch_configurations');
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, 'claude-widget.yaml'), warpLaunchConfig(cwd, prompt, claudePath));
+      fs.writeFileSync(path.join(dir, 'claude-widget.yaml'), warpLaunchConfig(cwd, prompt, claudePath, content ? writeTempScript(cwd, prompt, claudePath, content) : null));
       r = await run('open', ['warp://launch/claude-widget.yaml']);
       break;
     }
@@ -183,7 +203,7 @@ async function activateSession(pid) {
 }
 
 module.exports = {
-  TERMINALS, detectTerminals, launchTerminal, launchScript, warpLaunchConfig,
+  TERMINALS, detectTerminals, launchTerminal, launchScript, installScript, warpLaunchConfig,
   processTable, guiOf, hostApp, activateSession,
 };
 

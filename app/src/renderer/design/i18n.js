@@ -217,7 +217,13 @@ window.I18N = {
   "tray.settings": "Settings…",
   "tray.quit": "Quit",
   "notif.doneTitle": "{{name}} — done",
-  "notif.questionTitle": "{{name}} — needs your reply"
+  "notif.questionTitle": "{{name}} — needs your reply",
+  "claude.missingTitle": "Claude Code not found",
+  "claude.missingText": "Hive couldn't find the claude command on this computer. Install Claude Code: a terminal will open showing the official install command, and nothing runs until you press Enter.",
+  "claude.install": "Install Claude Code",
+  "claude.docs": "Documentation",
+  "claude.recheck": "Check again",
+  "claude.installHint": "Finish the installation in the terminal window — Hive will notice when claude appears."
  },
  "es": {
   "_meta.language": "Español",
@@ -436,7 +442,13 @@ window.I18N = {
   "tray.settings": "Ajustes…",
   "tray.quit": "Salir",
   "notif.doneTitle": "{{name}}: terminado",
-  "notif.questionTitle": "{{name}}: necesita tu respuesta"
+  "notif.questionTitle": "{{name}}: necesita tu respuesta",
+  "claude.missingTitle": "Claude Code no encontrado",
+  "claude.missingText": "Hive no encontró el comando claude en este equipo. Instala Claude Code: se abrirá un terminal con el comando oficial de instalación y no se ejecutará nada hasta que pulses Enter.",
+  "claude.install": "Instalar Claude Code",
+  "claude.docs": "Documentación",
+  "claude.recheck": "Comprobar de nuevo",
+  "claude.installHint": "Termina la instalación en la ventana del terminal: Hive lo detectará cuando aparezca claude."
  },
  "ja": {
   "_meta.language": "日本語",
@@ -647,7 +659,13 @@ window.I18N = {
   "tray.settings": "設定…",
   "tray.quit": "終了",
   "notif.doneTitle": "{{name}} — 完了",
-  "notif.questionTitle": "{{name}} — 回答が必要です"
+  "notif.questionTitle": "{{name}} — 回答が必要です",
+  "claude.missingTitle": "Claude Code が見つかりません",
+  "claude.missingText": "このコンピューターで claude コマンドが見つかりませんでした。Claude Code をインストールしてください。ターミナルが開き公式のインストールコマンドが表示されます。Enter を押すまで何も実行されません。",
+  "claude.install": "Claude Code をインストール",
+  "claude.docs": "ドキュメント",
+  "claude.recheck": "再確認",
+  "claude.installHint": "ターミナルでインストールを完了してください。claude が見つかると Hive が自動で検出します。"
  },
  "ru": {
   "_meta.language": "Русский",
@@ -882,7 +900,13 @@ window.I18N = {
   "tray.settings": "Настройки…",
   "tray.quit": "Выйти",
   "notif.doneTitle": "{{name}} — готово",
-  "notif.questionTitle": "{{name}} — нужен ответ"
+  "notif.questionTitle": "{{name}} — нужен ответ",
+  "claude.missingTitle": "Claude Code не найден",
+  "claude.missingText": "Hive не нашёл команду claude на этом компьютере. Установите Claude Code: откроется терминал с официальной командой установки, ничего не запустится, пока вы не нажмёте Enter.",
+  "claude.install": "Установить Claude Code",
+  "claude.docs": "Документация",
+  "claude.recheck": "Проверить снова",
+  "claude.installHint": "Завершите установку в окне терминала — Hive заметит, когда claude появится."
  },
  "zh-CN": {
   "_meta.language": "简体中文",
@@ -1093,6 +1117,12 @@ window.I18N = {
   "tray.settings": "设置…",
   "tray.quit": "退出",
   "notif.doneTitle": "{{name}} — 已完成",
-  "notif.questionTitle": "{{name}} — 需要你的回复"
+  "notif.questionTitle": "{{name}} — 需要你的回复",
+  "claude.missingTitle": "未找到 Claude Code",
+  "claude.missingText": "Hive 在这台电脑上找不到 claude 命令。请安装 Claude Code：将打开终端并显示官方安装命令，按下 Enter 之前不会运行任何内容。",
+  "claude.install": "安装 Claude Code",
+  "claude.docs": "文档",
+  "claude.recheck": "重新检查",
+  "claude.installHint": "请在终端窗口中完成安装，claude 出现后 Hive 会自动识别。"
  }
 };

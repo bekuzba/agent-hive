@@ -28,6 +28,8 @@ contextBridge.exposeInMainWorld('widget', {
   setPref: (k, v) => invoke('set-pref', k, v),
   pickFolder: () => invoke('pick-folder'),
   launch: (opts) => invoke('launch', opts),
+  checkClaude: () => invoke('check-claude'),
+  installClaude: (opts) => invoke('install-claude', opts),
   resetPosition: () => invoke('reset-position'),
   playSound: () => invoke('play-sound'),
   openLink: (key) => invoke('open-link', key),

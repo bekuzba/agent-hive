@@ -13,6 +13,7 @@ const platform = require('./platform');
 const trayMod = require('./tray');
 const notify = require('./notify');
 const links = require('./links');
+const installer = require('./install');
 const updaterMod = require('./updater');
 const { overallState, untilTomorrow, iconHidden } = require('./overall');
 const cwI18n = require('../renderer/i18n');
@@ -41,6 +42,8 @@ let win = null;              // окно иконки (всегда на мес�
 let pwin = null;             // окно панели (AC-13): рядом с иконкой, показывается при раскрытии
 let panelBounds = null;      // текущие границы панели, пока она открыта
 let terminals = [];
+let claudeFound = null;        // null — ещё не проверяли, true/false — есть ли команда claude
+let claudeWatch = null;        // таймер ожидания установки Claude Code
 let hooksInfo = { status: 'none', error: null };
 let serverError = null;
 
@@ -87,7 +90,7 @@ function clampToDisplay(pos) {
 
 // ---------- окно ----------
 
-function windowOptions(bounds) {
+function windowOptions(bounds, { focusable = !IS_WIN } = {}) {
   return {
     ...bounds,
     frame: false,
@@ -101,7 +104,9 @@ function windowOptions(bounds) {
     // macOS: NSPanel — не активирует приложение при клике, виден над полноэкранными окнами.
     type: IS_MAC ? 'panel' : undefined,
     // Windows: не берём фокус, пока пользователь не кликнул в поле ввода.
-    focusable: !IS_WIN,
+    // Windows: иконка не берёт фокус. Панель всегда focusable: переключение setFocusable(true/false) на прозрачном
+    // окне Windows оставляло его в состоянии «наведение работает, клики нет». Без активации её показывает showInactive().
+    focusable,
     acceptFirstMouse: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -129,7 +134,7 @@ function createWindow() {
   win.once('ready-to-show', () => { if (!iconHidden(prefs)) win.showInactive(); });
   win.on('closed', () => { win = null; });
   // Окно панели создаём сразу (скрытым): первое раскрытие без задержки на загрузку.
-  pwin = new BrowserWindow(windowOptions({ x: orbPos.x, y: orbPos.y, width: 360, height: 480 }));
+  pwin = new BrowserWindow(windowOptions({ x: orbPos.x, y: orbPos.y, width: 360, height: 480 }, { focusable: true }));
   setupWindow(pwin, 'panel');
   pwin.on('closed', () => { pwin = null; });
   // «По клику»: потеря фокуса панелью (клик вне неё) закрывает. Клик по иконке обрабатывает dragEnd.
@@ -191,6 +196,7 @@ function registerHotkey(acc) {
 }
 
 function expand(reason = 'hover') {
+  if (claudeFound === false) refreshClaude();   // пользователь мог установить Claude Code, пока Hive работал
   if (!win || !pwin || expanded) return;
   expanded = true;
   openedByKey = reason === 'hotkey';
@@ -204,7 +210,6 @@ function expand(reason = 'hover') {
   // «По клику»: фокус на панель, чтобы клик вне её (blur) закрывал. Автораскрытие по вопросу фокус не крадёт.
   if (openedByKey && IS_MAC) app.focus({ steal: true });
   if ((prefs.openMode === 'click' && reason !== 'question') || openedByKey) {
-    if (IS_WIN) pwin.setFocusable(true);
     pwin.focus();
   }
   send('mode', { expanded: true, side: r.side, origin: r.origin, animate: true, kbd: openedByKey });
@@ -219,7 +224,6 @@ function collapse() {
   hoverSince = 0;
   send('mode', { expanded: false });
   state.setPanelOpen(false);
-  if (IS_WIN && pwin) pwin.setFocusable(false);
   // Даём renderer'у проиграть анимацию закрытия, затем прячем окно панели.
   setTimeout(() => {
     if (!pwin || expanded) return;
@@ -447,6 +451,7 @@ function buildState() {
     systemLocale: app.getLocale(),
     systemLocales: app.getPreferredSystemLanguages ? app.getPreferredSystemLanguages() : [],
     terminals,
+    claude: { installed: claudeFound },
     recentDirs: recentDirs(snap),
     home: require('os').homedir(),
     platform: process.platform,
@@ -579,7 +584,6 @@ function registerIpc() {
   handle('want-focus', () => {
     const w = senderWin || pwin;
     if (!w) return;
-    if (IS_WIN) w.setFocusable(true);
     w.focus();
   });
 
@@ -682,7 +686,6 @@ function registerIpc() {
   handle('pick-folder', async () => {
     modalOpen = true;
     try {
-      if (IS_WIN && pwin) pwin.setFocusable(true);
       const r = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] });
       if (r.canceled || !r.filePaths[0]) return null;
       const dir = r.filePaths[0];
@@ -700,15 +703,28 @@ function registerIpc() {
     if (!t) throw new Error('[noTerminal] no supported terminal found');
     if (!fs.existsSync(cwd)) throw new Error('[folder] folder does not exist');
     const res = await platform.launchTerminal(t, cwd, String(prompt || '').slice(0, 8000));
+    // Windows: новое консольное окно забирает фокус — возвращаем панели возможность принимать ввод и держим её сверху.
+    if (IS_WIN && pwin && !pwin.isDestroyed() && expanded) { pwin.setAlwaysOnTop(true, 'screen-saver'); pwin.moveTop(); }
     prefs.lastDir = cwd;
     prefs.defaultTerminal = t;
     prefs.recentDirs = [cwd, ...prefs.recentDirs.filter((d) => d !== cwd)].slice(0, 10);
     savePrefs();
     pushState();
-    return (!res || res.claudePath !== null) ? { ok: true } : {
-      ok: true,
-      warning: 'claudeNotFound',
-    };
+    if (res && res.claudePath === null) { setClaudeFound(false); return { ok: true, warning: 'claudeNotFound' }; }
+    setClaudeFound(true);
+    return { ok: true };
+  });
+
+  handle('check-claude', () => refreshClaude());
+
+  // «Установить Claude Code»: терминал показывает официальную команду и ждёт Enter, сам Hive ничего не ставит.
+  handle('install-claude', async ({ terminal } = {}) => {
+    const t = terminals.find((x) => x.id === terminal) ? terminal : (prefs.defaultTerminal || (terminals[0] && terminals[0].id));
+    if (!t) throw new Error('[noTerminal] no supported terminal found');
+    const inst = installer.installCommand(installer.shellFor(process.platform, t));
+    await platform.launchTerminal(t, require('os').homedir(), '', { install: inst });
+    watchClaude();
+    return { ok: true };
   });
 
   handle('reset-position', () => resetPosition());
@@ -721,7 +737,7 @@ function registerIpc() {
     return { ok: true, hotkey: acc };
   });
   handle('open-link', (key) => {   // только известные ключи, произвольные адреса не открываем
-    const url = key === 'sponsors' ? links.donate.sponsors : ['repo', 'license'].includes(key) ? links[key] : null;
+    const url = key === 'sponsors' ? links.donate.sponsors : ['repo', 'license', 'claudeDocs'].includes(key) ? links[key] : null;
     if (url && /^https:\/\//.test(url)) return shell.openExternal(url);
   });
   handle('update-install', () => updater ? updater.install() : false);
@@ -733,6 +749,29 @@ function registerIpc() {
   handle('copy-usdt', () => { clipboard.writeText(links.donate.usdtTrc20); return true; });   // адрес берётся из констант, не из renderer
   handle('play-sound', () => playSound());   // «Проверить» играет всегда
   handle('quit', () => app.quit());
+}
+
+function setClaudeFound(v) {
+  if (claudeFound === v) return;
+  claudeFound = v;
+  pushState();
+}
+
+async function refreshClaude() {
+  const p = await Promise.resolve(platform.findClaude()).catch(() => null);
+  setClaudeFound(!!p);
+  return { installed: !!p };
+}
+
+// После запуска установщика раз в несколько секунд проверяем, появился ли claude (до 10 минут).
+function watchClaude() {
+  if (claudeWatch) clearInterval(claudeWatch);
+  const until = Date.now() + 10 * 60 * 1000;
+  claudeWatch = setInterval(async () => {
+    const r = await refreshClaude();
+    if (r.installed || Date.now() > until) { clearInterval(claudeWatch); claudeWatch = null; }
+  }, 4000);
+  claudeWatch.unref();
 }
 
 async function focusSession(sessionId) {
@@ -773,6 +812,7 @@ app.whenReady().then(async () => {
   if (IS_WIN) app.setAppUserModelId('io.github.agenthive.hive');   // нужен для уведомлений Windows
   if (IS_MAC && app.dock) app.dock.hide();
   terminals = await platform.detectTerminals().catch(() => []);
+  refreshClaude();
   try { prefs.openAtLogin = IS_LINUX ? platform.getAutostart() : app.getLoginItemSettings().openAtLogin; } catch {}
   registerIpc();
   await startServer();

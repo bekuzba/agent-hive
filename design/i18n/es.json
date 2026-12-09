@@ -230,5 +230,12 @@
   "tray.quit": "Salir",
 
   "notif.doneTitle": "{{name}}: terminado",
-  "notif.questionTitle": "{{name}}: necesita tu respuesta"
+  "notif.questionTitle": "{{name}}: necesita tu respuesta",
+
+  "claude.missingTitle": "Claude Code no encontrado",
+  "claude.missingText": "Hive no encontró el comando claude en este equipo. Instala Claude Code: se abrirá un terminal con el comando oficial de instalación y no se ejecutará nada hasta que pulses Enter.",
+  "claude.install": "Instalar Claude Code",
+  "claude.docs": "Documentación",
+  "claude.recheck": "Comprobar de nuevo",
+  "claude.installHint": "Termina la instalación en la ventana del terminal: Hive lo detectará cuando aparezca claude."
 }

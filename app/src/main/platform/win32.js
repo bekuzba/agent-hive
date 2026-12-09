@@ -65,22 +65,63 @@ function cmdScript(cwd, prompt, claudePath) {
   ].join('\r\n');
 }
 
+// Установка Claude Code: показываем официальную команду и ждём Enter — ничего не ставится втихую.
+function psInstallScript(cwd, inst) {
+  return [
+    `Set-Location -LiteralPath ${psQuote(cwd)}`,
+    "Write-Host 'Hive will run the official Claude Code installer:'",
+    `Write-Host ${psQuote('  ' + inst.show)}`,
+    "Write-Host ''",
+    "Read-Host 'Press Enter to continue (close this window to cancel)' | Out-Null",
+    inst.run,
+    "Write-Host ''",
+    "Write-Host 'Done. Open a new terminal window and run: claude --version'",
+    '',
+  ].join('\r\n');
+}
+
+function cmdInstallScript(cwd, inst) {
+  const echoLine = (s) => `echo ${s.replace(/[&|<>^%]/g, (c) => (c === '%' ? '%%' : '^' + c))}`;
+  return [
+    '@echo off',
+    'chcp 65001 >nul',
+    `cd /d "${String(cwd).replace(/%/g, '%%')}"`,
+    'echo Hive will run the official Claude Code installer:',
+    'echo.',
+    echoLine('  ' + inst.show),
+    'echo.',
+    'echo Press any key to continue (close this window to cancel)',
+    'pause >nul',
+    inst.run,
+    'echo.',
+    'echo Done. Open a new terminal window and run: claude --version',
+    '',
+  ].join('\r\n');
+}
+
 function spawnDetached(file, args, cwd) {
+  // Из GUI-процесса Electron прямой spawn консольной программы (detached + stdio:'ignore') консоль не создаёт,
+  // а stdin=NUL заставляет powershell -NoExit сразу выйти: окно не появляется. `start` открывает настоящее окно.
+  const q = (x) => `"${String(x).replace(/"/g, '')}"`;
+  const line = `start "" ${[file, ...args].map(q).join(' ')}`;
   return new Promise((resolve, reject) => {
-    // detached на Windows = новое консольное окно для консольных программ.
-    const child = spawn(file, args, { cwd, detached: true, stdio: 'ignore', windowsHide: false });
+    const child = spawn(systemExe('cmd.exe'), ['/d', '/s', '/c', `"${line}"`], {
+      cwd, detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true,
+    });
     child.once('error', reject);
     child.once('spawn', () => { child.unref(); resolve(); });
   });
 }
 
-async function launchTerminal(id, cwd, prompt) {
+// opts.install = installCommand(...): вместо claude запускается установщик Claude Code.
+async function launchTerminal(id, cwd, prompt, opts = {}) {
   if (!fs.existsSync(cwd)) throw new Error(`[folder] folder not found: ${cwd}`);
-  const claudePath = await findClaude().catch(() => null);
+  const inst = opts.install || null;
+  const claudePath = inst ? null : await findClaude().catch(() => null);
   const dir = tempDir();
   const ps1 = path.join(dir, 'claude.ps1');
   // BOM — чтобы Windows PowerShell 5.1 прочитал кириллицу как UTF-8.
-  fs.writeFileSync(ps1, '\uFEFF' + psScript(cwd, prompt, claudePath), 'utf8');
+  fs.writeFileSync(ps1, '\uFEFF' + (inst && inst.shell !== 'cmd' ? psInstallScript(cwd, inst) : psScript(cwd, prompt, claudePath)), 'utf8');
   const psArgs = ['-NoLogo', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', ps1];
   switch (id) {
     case 'wt': {
@@ -91,7 +132,7 @@ async function launchTerminal(id, cwd, prompt) {
     }
     case 'cmd': {
       const bat = path.join(dir, 'claude.bat');
-      fs.writeFileSync(bat, cmdScript(cwd, prompt, claudePath), 'utf8');
+      fs.writeFileSync(bat, inst ? cmdInstallScript(cwd, inst.shell === 'cmd' ? inst : require('../install').installCommand('cmd')) : cmdScript(cwd, prompt, claudePath), 'utf8');
       await spawnDetached(systemExe('cmd.exe'), ['/k', bat], cwd);
       return { terminal: 'cmd', claudePath };
     }
@@ -182,7 +223,7 @@ async function activateSession(pid) {
 }
 
 module.exports = {
-  TERMINALS, detectTerminals, launchTerminal, psScript, cmdScript, activateScript,
+  TERMINALS, detectTerminals, launchTerminal, psScript, cmdScript, psInstallScript, cmdInstallScript, activateScript,
   processTable, hostApp, activateSession, encodePs,
 };
 
@@ -199,10 +240,39 @@ function claudeCandidates() {
   ];
 }
 
+// Свежий PATH из реестра: процесс Hive получил свой PATH при запуске и не видит установок после него.
+function parseRegPath(out, env = process.env) {
+  const m = /^\s*Path\s+REG_(?:EXPAND_)?SZ\s+(.*)$/im.exec(String(out || ''));
+  if (!m) return [];
+  const expanded = m[1].trim().replace(/%([^%]+)%/g, (all, k) => {
+    const key = Object.keys(env).find((x) => x.toLowerCase() === k.toLowerCase());
+    return key ? env[key] : all;
+  });
+  return expanded.split(';').map((x) => x.trim().replace(/^"|"$/g, '')).filter(Boolean);
+}
+
+async function registryPathDirs() {
+  const keys = ['HKCU\\Environment', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment'];
+  const dirs = [];
+  for (const k of keys) {
+    const r = await run(systemExe('reg.exe'), ['query', k, '/v', 'Path'], { timeout: 3000 });
+    if (r.ok) dirs.push(...parseRegPath(r.stdout));
+  }
+  return dirs;
+}
+
+function claudeInDirs(dirs, fileExists) {
+  const names = ['claude.exe', 'claude.cmd', 'claude.bat'];
+  return firstExisting(dirs.flatMap((d) => names.map((n) => path.join(d, n))), fileExists);
+}
+
+// Проверяется заново при каждом запуске и по «Проверить снова», кэша нет.
 async function findClaude() {
   const known = firstExisting(claudeCandidates());
   if (known) return known;
-  const r = await run(systemExe('where.exe'), ['claude'], { timeout: 6000 });
+  const fresh = claudeInDirs(await registryPathDirs().catch(() => []));
+  if (fresh) return fresh;
+  const r = await run(systemExe('where.exe'), ['claude'], { timeout: 3000 });
   if (!r.ok) return null;
   const lines = r.stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   // .exe/.cmd/.bat предпочтительнее: where может вернуть и «голый» shell-скрипт npm без расширения.
@@ -210,3 +280,5 @@ async function findClaude() {
 }
 module.exports.findClaude = findClaude;
 module.exports.claudeCandidates = claudeCandidates;
+module.exports.parseRegPath = parseRegPath;
+module.exports.claudeInDirs = claudeInDirs;

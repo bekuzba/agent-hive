@@ -36,6 +36,8 @@ const ui = {
   menuIndex: 0,
   launching: false,
   launchError: null,       // { code } | { text }
+  installing: false,       // терминал с установщиком Claude Code открыт, ждём появления claude
+  installError: null,
   hooksBusy: false,
   hooksError: null,
 };
@@ -574,6 +576,11 @@ function currentTerminal() {
   return S.terminals.find((x) => x.id === S.prefs.defaultTerminal) || S.terminals[0] || null;
 }
 
+// Команды claude нет (main проверил: installed === false) — вместо запуска предлагаем установку.
+function claudeMissing() {
+  return !!(S.claude && S.claude.installed === false);
+}
+
 function currentDir() {
   return ui.dir || S.recentDirs[0] || null;
 }
@@ -592,6 +599,20 @@ function renderTerminal() {
     </button>`);
 
   const term = currentTerminal();
+  const missing = claudeMissing();
+  const cm = $('claude-missing');
+  cm.hidden = !missing;
+  if (missing) {
+    setHTML(cm, `<div class="claude-missing__head">${icon('i-alert', 'icon icon--sm')}<b>${esc(t('claude.missingTitle'))}</b></div>
+      <div class="claude-missing__text">${esc(t('claude.missingText'))}</div>
+      ${ui.installError ? `<div class="inline-error">${icon('i-alert', 'icon icon--sm')}<span>${esc(ui.installError)}</span></div>` : ''}
+      <div class="claude-missing__actions">
+        <button class="btn btn--primary btn--sm" data-act="install-claude" ${ui.installing || !term ? 'disabled' : ''}>${esc(t('claude.install'))}</button>
+        <button class="btn btn--ghost btn--sm" data-act="open-link" data-link="claudeDocs">${esc(t('claude.docs'))}</button>
+        <button class="btn btn--ghost btn--sm" data-act="recheck-claude">${esc(t('claude.recheck'))}</button>
+      </div>
+      ${ui.installing ? `<div class="claude-missing__hint">${esc(t('claude.installHint'))}</div>` : ''}`);
+  }
   const composer = $('composer');
   composer.classList.toggle('composer--error', !!ui.launchError);
   composer.classList.toggle('composer--launching', ui.launching);
@@ -609,9 +630,9 @@ function renderTerminal() {
   envBtn.title = `${t('term.menuTitle')}: ${term ? term.name : '—'}`;
   envBtn.setAttribute('aria-expanded', String(ui.menuOpen));
   const prompt = $('prompt');
-  prompt.disabled = ui.launching;
+  prompt.readOnly = ui.launching;   // не disabled: у disabled-поля пропадает фокус и после запуска ввод «зависает»
   const send = $('send');
-  send.disabled = ui.launching || !prompt.value.trim() || !term || !dir;
+  send.disabled = ui.launching || !prompt.value.trim() || !term || !dir || missing;
   setHTML(send, ui.launching ? '<span class="spinner"></span>' : icon('i-arrow-up'));
 
   const menu = $('env-menu');
@@ -639,6 +660,19 @@ function updateHold() {
   widget.setHold(!!$('prompt').value.trim() || ui.menuOpen || ui.launching || !!ui.allowMenu);
 }
 
+async function installClaude() {
+  const term = currentTerminal();
+  if (!term || ui.installing) return;
+  ui.installing = true; ui.installError = null; render();
+  try {
+    await widget.installClaude({ terminal: term.id });
+  } catch (e) {
+    ui.installError = errText(e);
+    ui.installing = false;
+  }
+  render();
+}
+
 async function launch() {
   const prompt = $('prompt').value.trim();
   const term = currentTerminal();
@@ -650,13 +684,14 @@ async function launch() {
     const r = await widget.launch({ terminal: term.id, cwd: dir, prompt });
     $('prompt').value = '';
     autosize();
-    if (r && r.warning) ui.launchError = { code: r.warning };
+    // r.warning === 'claudeNotFound': main уже выставил state.claude.installed = false, панель покажет карточку установки.
   } catch (e) {
     ui.launchError = { text: errText(e) };
   } finally {
     ui.launching = false;
     updateHold();
     render();
+    $('prompt').focus({ preventScroll: true });
   }
 }
 
@@ -885,7 +920,7 @@ function setTab(tab) {
   ui.tab = tab;
   ui.menuOpen = false;
   render();
-  if (tab === 'terminal') setTimeout(() => $('prompt').focus({ preventScroll: true }), 0);
+  if (tab === 'terminal') { widget.checkClaude().catch(() => {}); setTimeout(() => $('prompt').focus({ preventScroll: true }), 0); }
 }
 
 async function hooksAction(install) {
@@ -1007,6 +1042,8 @@ function onClick(e) {
     case 'donate-close': ui.donate = false; return render();
     case 'copy-usdt': widget.copyUsdt(); ui.usdtCopied = true; render(); setTimeout(() => { ui.usdtCopied = false; render(); }, 2500); return;
     case 'open-link': widget.openLink(qa.dataset.link); return;
+    case 'install-claude': return installClaude();
+    case 'recheck-claude': return widget.checkClaude().then(() => render()).catch(() => {});
     case 'dismiss-hint': S.prefs = { ...S.prefs, hintsDismissed: [...((S.prefs && S.prefs.hintsDismissed) || []), qa.dataset.hint] }; widget.setPref('dismissHint', qa.dataset.hint); return render();
     case 'open-notif-settings': widget.openNotifSettings(); return;
     case 'sound-test': widget.playSound(); return;
@@ -1162,7 +1199,7 @@ function init() {
   });
   widget.onMode(applyMode);
   widget.onGotoTab((tab) => { if (ROLE === 'panel' && ['status', 'terminal', 'settings'].includes(tab)) setTab(tab); });
-  const onState = (s) => { S = s; trackQuestions(); render(); };
+  const onState = (s) => { S = s; if (s.claude && s.claude.installed) { ui.installing = false; ui.installError = null; } trackQuestions(); render(); };
   widget.onState(onState);
   widget.getState().then(onState);
   // Часы: обновляем только текст времени; HTML меняется лишь при смене «призраков».
