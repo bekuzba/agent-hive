@@ -410,7 +410,7 @@ function buildState() {
   const snap = state.snapshot();
   return {
     ...snap,
-    hooks: hooksInfo,
+    hooks: { ...hooksInfo, stats: state.stats },
     serverError,
     prefs: {
       answerPermissions: prefs.answerPermissions,
@@ -463,6 +463,18 @@ async function refreshHostLabels() {
 function pollSessions() {
   state.setFiles(readSessions(P.sessions));
   refreshHostLabels().catch(() => {});
+}
+
+// Диагностика для отчёта об ошибках: ~/.claude/widget/diag.json (без токена).
+function writeDiag() {
+  try {
+    const { writeJson } = require('./fsutil');
+    writeJson(path.join(P.widget, 'diag.json'), {
+      at: new Date().toISOString(), version: app.getVersion(), platform: process.platform, port: cfg.port,
+      serverError, hooks: hooksInfo, stats: state.stats, claudeDir: P.claude,
+      sessionFiles: state.files, hookSessions: [...state.hook].map(([id, h]) => ({ id: id.slice(0, 8), busy: h.busy, ended: h.ended, ageSec: Math.round((Date.now() - h.lastEventAt) / 1000) })),
+    });
+  } catch {}
 }
 
 function refreshHooksStatus() {
@@ -751,6 +763,7 @@ app.whenReady().then(async () => {
   setInterval(pollMouse, POLL_MS);
   setInterval(pollSessions, SESSIONS_POLL_MS);
   setInterval(refreshHooksStatus, 5000);
+  setInterval(writeDiag, 10000);
   setInterval(() => platform.detectTerminals().then((t) => {
     if (JSON.stringify(t) !== JSON.stringify(terminals)) { terminals = t; pushState(); }
   }).catch(() => {}), 60000);

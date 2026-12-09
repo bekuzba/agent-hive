@@ -130,7 +130,7 @@ test('«Claude закончил»: busy → idle при закрытой пан�
   const st = new WidgetState();
   st.setFiles([FILE]); // busy
   st.handleEvent({ hook_event_name: 'UserPromptSubmit', session_id: 's1', prompt: 'Добавь тесты\nдля парсера' });
-  st.setFiles([{ ...FILE, status: 'idle', statusUpdatedAt: 2 }]);
+  st.setFiles([{ ...FILE, status: 'idle', statusUpdatedAt: Date.now() + 1000 }]);
   let [s] = st.snapshot().sessions;
   assert.equal(s.state, 'done');
   assert.equal(s.lastPrompt, 'Добавь тесты для парсера');
@@ -206,4 +206,21 @@ test('Bash: ведущие присваивания пропускаются, п
   assert.equal(d('FOO=bar'), 'FOO=bar'); // только присваивание — как есть
   assert.equal(d('npm run lint'), 'npm run lint');
   assert.equal(d('git log --format=%H -n 1'), 'git log --format=%H -n 1');
+});
+
+test('фоновый агент живёт до SubagentStop, а не до PostToolUse', () => {
+  const st = new WidgetState();
+  st.handleEvent({ hook_event_name: 'PreToolUse', session_id: 's1', tool_name: 'Agent', tool_use_id: 't1', tool_input: { description: 'research', subagent_type: 'Explore' } });
+  st.handleEvent({ hook_event_name: 'SubagentStart', session_id: 's1', agent_id: 'a1', agent_type: 'Explore' });
+  st.handleEvent({ hook_event_name: 'PostToolUse', session_id: 's1', tool_name: 'Agent', tool_use_id: 't1' });
+  assert.equal(st.agents.size, 1);
+  st.handleEvent({ hook_event_name: 'SubagentStop', session_id: 's1', agent_id: 'a1', agent_type: 'Explore' });
+  assert.equal(st.agents.size, 0);
+});
+
+test('свежий хук важнее устаревшего статуса idle из файла сессии', () => {
+  const st = new WidgetState();
+  st.setFiles([{ pid: 1, sessionId: 's1', cwd: '/x', status: 'idle', statusUpdatedAt: Date.now() - 60000, entrypoint: 'claude-desktop' }]);
+  st.handleEvent({ hook_event_name: 'UserPromptSubmit', session_id: 's1', prompt: 'hi' });
+  assert.equal(st.sessions()[0].state, 'working');
 });

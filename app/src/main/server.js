@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const { EventEmitter } = require('events');
 
 const TOKEN_HEADER = 'x-claude-widget-token';
+const NO_ANSWER_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode']);
 const MAX_BODY = 2 * 1024 * 1024;
 
 // updatedPermissions — массив записей ровно из permission_suggestions (DEV-22); без него — обычное «Да».
@@ -107,6 +108,9 @@ class HookServer extends EventEmitter {
     if (!payload || typeof payload !== 'object' || !this.isAnswering()) {
       return this._reply(res, 200); // passthrough
     }
+    // Вопросы и план — не разрешение: «Да» из виджета пропустил бы вопрос без ответа.
+    // Карточку-уведомление уже создал PreToolUse; отвечать надо в терминале.
+    if (NO_ANSWER_TOOLS.has(payload.tool_name)) return this._reply(res, 200);
     const id = `p${++this.seq}`;
     const timeoutMs = Math.max(1000, this.getTimeoutMs());
     const timer = setTimeout(() => this.resolve(id, 'passthrough', null, 'timeout'), timeoutMs);
