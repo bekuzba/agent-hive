@@ -129,6 +129,8 @@ function errText(e) {
   if ((m = /^\[terminal:([^\]]+)\]/.exec(msg))) return t('term.errorTerminal', { terminal: m[1] });
   if (/^\[noTerminal\]/.test(msg)) return t('term.noTerminal');
   if ((m = /^\[badjson:([^\]]*)\]/.exec(msg))) return t('hooks.errorRead', { line: m[1] });
+  if (/^\[wayland\]/.test(msg)) return t('linux.errWayland');
+  if (/^\[tools\]/.test(msg)) return t('linux.errTools');
   if (/^\[session\]/.test(msg)) return t('q.sessionEnded');
   return msg;
 }
@@ -666,6 +668,21 @@ function donateView() {
   <div class="setting-row__hint" style="padding:0 4px">${esc(t('donate.thanks'))} <a href="#" data-act="open-link" data-link="repo" style="color:var(--c-brand)">${esc(t('donate.repo'))}</a></div>`;
 }
 
+// Подсказки для Linux (D-21): факты приходят из main (S.linux), закрытые хранятся в prefs.hintsDismissed.
+function linuxHints() {
+  const L = S.linux;
+  if (!L) return '';
+  const gone = (S.prefs && S.prefs.hintsDismissed) || [];
+  const keys = [];
+  if (L.wayland) keys.push('wayland');
+  if (L.noWindowTools) keys.push('tools');
+  if (L.gnome) keys.push('tray');
+  keys.push('compositor');
+  const note = (k) => `<div class="setting-note" role="status">${icon('i-alert', 'icon icon--sm')}<span>${esc(t('linux.' + k))}</span><button class="btn btn--secondary btn--sm" data-act="dismiss-hint" data-hint="${k}">${esc(t('linux.gotIt'))}</button></div>`;
+  const list = keys.filter((k) => !gone.includes(k));
+  return list.length ? `<div style="padding:0 12px 10px;display:flex;flex-direction:column;gap:8px">${list.map(note).join('')}</div>` : '';
+}
+
 function renderSettings() {
   const body = $('settings-body');
   const a = document.activeElement;
@@ -693,6 +710,7 @@ function renderSettings() {
   body.classList.add('panel__body--dense');
   if (ui.donate) return setHTML(body, donateView());
   setHTML(body, `
+    ${linuxHints()}
     <div class="section-label">${esc(t('section.claudeCode'))}</div>
     <div class="settings-group">
       <div class="setting-row">
@@ -970,6 +988,7 @@ function onClick(e) {
     case 'donate-close': ui.donate = false; return render();
     case 'copy-usdt': widget.copyUsdt(); ui.usdtCopied = true; render(); setTimeout(() => { ui.usdtCopied = false; render(); }, 2500); return;
     case 'open-link': widget.openLink(qa.dataset.link); return;
+    case 'dismiss-hint': S.prefs = { ...S.prefs, hintsDismissed: [...((S.prefs && S.prefs.hintsDismissed) || []), qa.dataset.hint] }; widget.setPref('dismissHint', qa.dataset.hint); return render();
     case 'open-notif-settings': widget.openNotifSettings(); return;
     case 'sound-test': widget.playSound(); return;
     case 'welcome-ok': S.prefs = { ...S.prefs, welcomeSeen: true }; widget.setPref('welcomeSeen', true); return render();

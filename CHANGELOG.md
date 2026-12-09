@@ -4,6 +4,11 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added (Linux, 0.3.0 in progress)
+- `platform/linux`: terminal detection and launch, X11 session-window activation (`wmctrl`/`xdotool`, `WINDOWID`), Wayland fallback, XDG autostart, absolute `claude` path.
+- Dismissible Linux hints in Settings (Wayland, missing `wmctrl`/`xdotool`, GNOME tray, compositing).
+- `dist:linux` script and AppImage + `.deb` job in the release workflow.
+
 ## [0.2.1] — 2026-12-09
 
 Bug-fix release. **After updating, press «Подключить» (Connect) once in Settings and restart your running Claude Code sessions** so they pick up the new hooks.

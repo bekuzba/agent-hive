@@ -34,6 +34,7 @@ const DEFAULT_PREFS = {
   soundDone: true,            // звук «Claude закончил» (запасной путь DEV-29)
   soundOnQuestion: false,     // звук при вопросе (DEV-37)
   hotkey: 'Control+Shift+Space', // глобальное «открыть/закрыть панель»; '' — не назначено (DEV-23)
+  hintsDismissed: [],         // закрытые подсказки Linux (D-21): wayland, tools, tray, compositor
   welcomeSeen: false,         // карточка первого запуска закрыта (DEV-27)
   openMode: 'hover',          // hover — раскрытие наведением; click — только кликом по иконке
   iconSize: 'm',              // s / m / l
@@ -67,6 +68,8 @@ function clampTimeout(s) {
   return Math.min(PERMISSION_MAX_WAIT_S, Math.max(10, n));
 }
 
+const LINUX_HINTS = ['wayland', 'tools', 'tray', 'compositor'];
+
 function loadPrefs(p = paths()) {
   const saved = readJson(p.prefs, {}) || {};
   const prefs = { ...DEFAULT_PREFS, ...saved };
@@ -81,6 +84,7 @@ function loadPrefs(p = paths()) {
   prefs.soundOnQuestion = !!prefs.soundOnQuestion;
   prefs.soundDone = prefs.soundDone !== false;
   prefs.welcomeSeen = !!prefs.welcomeSeen;
+  prefs.hintsDismissed = Array.isArray(prefs.hintsDismissed) ? prefs.hintsDismissed.filter((k) => LINUX_HINTS.includes(k)) : [];
   if (typeof prefs.hotkey !== 'string' || prefs.hotkey.length > 60) prefs.hotkey = 'Control+Shift+Space';
   if (!Number.isFinite(prefs.hideUntil) || (prefs.hideUntil !== -1 && prefs.hideUntil < 0)) prefs.hideUntil = 0;
   if (!OPEN_MODES.includes(prefs.openMode)) prefs.openMode = DEFAULT_PREFS.openMode;
@@ -115,6 +119,7 @@ function writeCurlrcs(port, token, p = paths()) {
 }
 
 module.exports = {
+  LINUX_HINTS,
   COLLAPSE_DELAYS, EXPAND_DELAYS, ICON_SIZES, PANEL_SIZES, OPEN_MODES,
   DEFAULT_PREFS, PERMISSION_MAX_WAIT_S,
   loadConfig, saveConfig, loadPrefs, savePrefs, writeCurlrcs, clampTimeout, curlrcText,

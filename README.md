@@ -21,7 +21,7 @@ English · [Русский](README.ru.md)
   <img src="docs/screenshots/agents.png" alt="Agents list" width="360">
 </p>
 
-**Platforms:** macOS and Windows. Linux — coming soon (planned for 0.3.0).
+**Platforms:** macOS and Windows. Linux — arrives in 0.3.0 (AppImage and .deb, see [Install](#linux-from-030)).
 
 ## What it is
 
@@ -72,6 +72,18 @@ Hive has no Dock icon; look for the round icon on your screen.
 3. The installer finishes quickly (per-user, no admin rights needed) and starts Hive.
 
 Hooks on Windows are run by Claude Code through Git Bash, which is installed together with Claude Code.
+
+### Linux (from 0.3.0)
+
+Download `Hive-<version>-x64.AppImage` (`chmod +x`, then run) or `Hive-<version>-amd64.deb` (`sudo dpkg -i`) from Releases. Builds are not signed.
+
+- **Terminals:** GNOME Terminal, Konsole, kitty, Alacritty, xterm — only installed ones are offered.
+- **"Open window" on X11** needs `wmctrl` or `xdotool` (`sudo apt install wmctrl`). On **Wayland** apps cannot raise other windows, so Hive shows a hint instead.
+- **Transparency** needs a compositing window manager. If the icon has a black square behind it, turn compositing on.
+- **Tray on GNOME** needs the AppIndicator extension; Hive works without the tray.
+- **Global hotkey** may not register on Wayland; shortcuts inside the panel still work.
+- **AppImage on Ubuntu 24.04+:** if it fails to start because of the AppArmor user-namespace restriction, use the `.deb` or run it with `--no-sandbox`.
+- Start at login writes `~/.config/autostart/hive.desktop`.
 
 ### From source
 
