@@ -9,6 +9,16 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ### Fixed
 - Windows: the Terminal prompt could stop accepting input after a launch (the field was disabled during launch and lost focus). It is now read-only while launching and refocused afterwards.
+### Added (Linux, 0.3.0 in progress)
+- `platform/linux`: terminal detection and launch, X11 session-window activation (`wmctrl`/`xdotool`, `WINDOWID`), Wayland fallback, XDG autostart, absolute `claude` path.
+- Dismissible Linux hints in Settings (Wayland, missing `wmctrl`/`xdotool`, GNOME tray, compositing).
+- `dist:linux` script and AppImage + `.deb` job in the release workflow.
+
+### Added (auto-update)
+- Update checks against GitHub Releases (`electron-updater`), on start and every 6 hours, with a «Check for updates» switch in Settings (5 languages).
+- Windows (NSIS) and Linux (AppImage): the update downloads in the background and a notice asks to restart; otherwise it installs on quit.
+- macOS and Linux `.deb`: builds are unsigned or not self-installable, so Hive only shows «Version X is available» with a Download button that opens the release page.
+- Release workflow now uploads `latest*.yml` and `.blockmap` files next to the installers.
 
 ## [0.2.1] — 2026-12-09
 

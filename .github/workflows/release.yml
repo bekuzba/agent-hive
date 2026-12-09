@@ -21,11 +21,9 @@ jobs:
           - os: windows-latest
             script: dist:win
             args: --x64
-          # Linux (0.3.0): uncomment once app/package.json has the "dist:linux" script
-          # and a `linux` target (AppImage, deb) — task DEV-47. A failing job blocks the release.
-          # - os: ubuntu-latest
-          #   script: dist:linux
-          #   args: --x64
+          - os: ubuntu-latest
+            script: dist:linux
+            args: --x64
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -64,6 +62,8 @@ jobs:
             app/dist/*.exe
             app/dist/*.AppImage
             app/dist/*.deb
+            app/dist/latest*.yml
+            app/dist/*.blockmap
           if-no-files-found: error
 
   release:

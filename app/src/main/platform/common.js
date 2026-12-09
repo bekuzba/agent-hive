@@ -43,4 +43,22 @@ function firstExisting(candidates, fileExists = (f) => { try { return require('f
   return candidates.find((c) => c && fileExists(c)) || null;
 }
 
-module.exports = { firstExisting, run, ancestors, shQuote, psQuote, flattenPrompt };
+// POSIX-скрипт запуска (macOS/Linux): cd в папку, claude "<текст>", затем интерактивная оболочка,
+// чтобы окно терминала не закрылось. claudePath — абсолютный путь, не зависящий от PATH.
+function launchScript(cwd, prompt, claudePath, defaultShell = '/bin/sh') {
+  const p = flattenPrompt(prompt);
+  const bin = claudePath ? shQuote(claudePath) : 'claude';
+  const claudeCmd = p ? `${bin} ${shQuote(p)}` : bin;
+  return [
+    '#!/bin/sh',
+    `cd ${shQuote(cwd)} || exit 1`,
+    'clear',
+    `USER_SHELL="\${SHELL:-${defaultShell}}"`,
+    // -l -i: подхватить PATH из профиля пользователя (claude обычно в ~/.local/bin и т.п.)
+    `"$USER_SHELL" -l -i -c ${shQuote(claudeCmd)}`,
+    'exec "$USER_SHELL" -l',
+    '',
+  ].join('\n');
+}
+
+module.exports = { launchScript, firstExisting, run, ancestors, shQuote, psQuote, flattenPrompt };

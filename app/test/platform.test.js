@@ -24,7 +24,7 @@ test('macOS: скрипт запуска выполняет claude "<текст>
   // Поддельный claude: записывает папку и аргументы.
   fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\npwd > "${dir}/out.txt"\nprintf '%s' "$1" >> "${dir}/out.txt"\n`, { mode: 0o755 });
   // Убираем финальный exec интерактивной оболочки и clear, оболочку берём простую.
-  const script = darwin.launchScript(work, NASTY).replace(/^exec .*$/m, '').replace(/^clear$/m, '');
+  const script = darwin.launchScript(work, NASTY).replace(/^exec .*$/m, '').replace(/^clear$/m, '').replace(' -l -i -c', ' -c');   // -i в dash без tty падает
   const file = path.join(dir, 'run.sh');
   fs.writeFileSync(file, script, { mode: 0o755 });
   execFileSync('/bin/sh', [file], { env: { ...process.env, SHELL: '/bin/sh', PATH: `${bin}:/usr/bin:/bin`, ENV: '' } });

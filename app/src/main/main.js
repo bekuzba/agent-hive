@@ -1,5 +1,5 @@
 'use strict';
-const { clipboard, globalShortcut, app, BrowserWindow, ipcMain, screen, dialog, shell, Tray, Menu, nativeImage, Notification } = require('electron');
+const { clipboard, globalShortcut, app, BrowserWindow, ipcMain, screen, dialog, shell, Tray, Menu, nativeImage, Notification, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -14,6 +14,7 @@ const trayMod = require('./tray');
 const notify = require('./notify');
 const links = require('./links');
 const installer = require('./install');
+const updaterMod = require('./updater');
 const { overallState, untilTomorrow, iconHidden } = require('./overall');
 const cwI18n = require('../renderer/i18n');
 const I18N = require('./i18n-data.json');
@@ -21,8 +22,12 @@ const { computePanelBounds, zoneContains, iconSize, panelSize, resizeKeepingCent
 
 const IS_MAC = process.platform === 'darwin';
 const IS_WIN = process.platform === 'win32';
+const IS_LINUX = process.platform === 'linux';
 const POLL_MS = 80;
 const SESSIONS_POLL_MS = 1500;
+
+// Linux: прозрачные окна требуют ARGB-визуала (и композитора в оконном менеджере).
+if (IS_LINUX) app.commandLine.appendSwitch('enable-transparent-visuals');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -53,6 +58,7 @@ let mouseEntered = false;
 let drag = null;             // { startCursor, startPos, moved }
 let modalOpen = false;
 
+let updater = null;   // автообновление (updater.js), создаётся в whenReady
 function savePrefs() { config.savePrefs(prefs, P); }
 const orbWin = () => iconSize(prefs.iconSize).window;
 const orbBounds = () => ({ x: orbPos.x, y: orbPos.y, width: orbWin(), height: orbWin() });
@@ -435,9 +441,13 @@ function buildState() {
       soundOnQuestion: prefs.soundOnQuestion,
       soundDone: prefs.soundDone,
       hotkey: prefs.hotkey,
+      checkUpdates: prefs.checkUpdates,
       notifBlocked,
       welcomeSeen: prefs.welcomeSeen,
+      hintsDismissed: prefs.hintsDismissed,
     },
+    update: updater ? updater.snapshot() : { mode: 'off', status: 'idle', version: null },
+    linux: IS_LINUX ? platform.envHints() : null,
     systemLocale: app.getLocale(),
     systemLocales: app.getPreferredSystemLanguages ? app.getPreferredSystemLanguages() : [],
     terminals,
@@ -626,9 +636,14 @@ function registerIpc() {
       case 'pinned': prefs.pinned = !!value; outsideSince = 0; break;
       case 'dnd': prefs.dnd = !!value; hoverSince = 0; break;
       case 'notifyDone': prefs.notifyDone = !!value; break;
+      case 'checkUpdates': prefs.checkUpdates = !!value; if (prefs.checkUpdates && updater) updater.check(); break;
       case 'soundDone': prefs.soundDone = !!value; break;
       case 'soundOnQuestion': prefs.soundOnQuestion = !!value; break;
       case 'welcomeSeen': prefs.welcomeSeen = !!value; break;
+      case 'dismissHint':
+        if (!config.LINUX_HINTS.includes(value)) return false;
+        if (!prefs.hintsDismissed.includes(value)) prefs.hintsDismissed = [...prefs.hintsDismissed, value];
+        break;
       case 'openMode':
         if (!config.OPEN_MODES.includes(value)) return false;
         prefs.openMode = value; hoverSince = 0; outsideSince = 0;
@@ -659,7 +674,7 @@ function registerIpc() {
       case 'defaultTerminal': if (terminals.some((t) => t.id === value)) prefs.defaultTerminal = value; break;
       case 'openAtLogin':
         prefs.openAtLogin = !!value;
-        try { app.setLoginItemSettings({ openAtLogin: prefs.openAtLogin }); } catch {}
+        try { if (IS_LINUX) platform.setAutostart(prefs.openAtLogin); else app.setLoginItemSettings({ openAtLogin: prefs.openAtLogin }); } catch {}
         break;
       default: return false;
     }
@@ -714,7 +729,7 @@ function registerIpc() {
 
   handle('reset-position', () => resetPosition());
   handle('open-path', (p) => { if (typeof p === 'string' && path.isAbsolute(p)) shell.openPath(p); });
-  handle('open-notif-settings', () => shell.openExternal(IS_MAC ? 'x-apple.systempreferences:com.apple.Notifications-Settings.extension' : 'ms-settings:notifications'));
+  handle('open-notif-settings', () => IS_LINUX ? null : shell.openExternal(IS_MAC ? 'x-apple.systempreferences:com.apple.Notifications-Settings.extension' : 'ms-settings:notifications'));
   handle('set-hotkey', (acc) => {
     acc = typeof acc === 'string' ? acc.slice(0, 60) : '';
     if (!registerHotkey(acc)) return { ok: false, error: 'taken', hotkey: prefs.hotkey };
@@ -725,6 +740,12 @@ function registerIpc() {
     const url = key === 'sponsors' ? links.donate.sponsors : ['repo', 'license', 'claudeDocs'].includes(key) ? links[key] : null;
     if (url && /^https:\/\//.test(url)) return shell.openExternal(url);
   });
+  handle('update-install', () => updater ? updater.install() : false);
+  handle('update-download', () => {   // страницу релиза строит updater из проверенной версии, адрес из renderer не берётся
+    const url = updater && updater.downloadUrl();
+    if (url && /^https:\/\//.test(url)) return shell.openExternal(url);
+  });
+  handle('update-dismiss', () => { if (updater) updater.dismiss(); });
   handle('copy-usdt', () => { clipboard.writeText(links.donate.usdtTrc20); return true; });   // адрес берётся из констант, не из renderer
   handle('play-sound', () => playSound());   // «Проверить» играет всегда
   handle('quit', () => app.quit());
@@ -792,7 +813,7 @@ app.whenReady().then(async () => {
   if (IS_MAC && app.dock) app.dock.hide();
   terminals = await platform.detectTerminals().catch(() => []);
   refreshClaude();
-  try { prefs.openAtLogin = app.getLoginItemSettings().openAtLogin; } catch {}
+  try { prefs.openAtLogin = IS_LINUX ? platform.getAutostart() : app.getLoginItemSettings().openAtLogin; } catch {}
   registerIpc();
   await startServer();
   refreshHooksStatus();
@@ -800,6 +821,15 @@ app.whenReady().then(async () => {
   createWindow();
   createTray();
   registerHotkey(prefs.hotkey);
+  updater = new updaterMod.Updater({
+    mode: updaterMod.updateMode({ platform: process.platform, isPackaged: app.isPackaged }),
+    currentVersion: app.getVersion(),
+    isEnabled: () => prefs.checkUpdates,
+    onChange: pushState,
+    fetch: (url, opts) => net.fetch(url, opts),
+    autoUpdater: () => require('electron-updater').autoUpdater,
+  });
+  updater.start();
   setInterval(pollMouse, POLL_MS);
   setInterval(pollSessions, SESSIONS_POLL_MS);
   setInterval(refreshHooksStatus, 5000);
