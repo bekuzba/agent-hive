@@ -442,10 +442,22 @@ function welcomeCard() {
   </section>`;
 }
 
+// Плашка обновления (0.3.0): ready — скачано, перезапуск ставит (Win, AppImage); available — только уведомление (mac, .deb)
+function updateBanner() {
+  const u = S.update;
+  if (!u || !u.version || !S.prefs.checkUpdates) return '';
+  const x = { version: u.version };
+  const dismiss = `<button class="btn btn--ghost btn--sm" data-act="update-dismiss">${esc(t('update.later'))}</button>`;
+  if (u.status === 'ready') return `<div class="mute-banner" role="status">${icon('i-arrow-up', 'icon icon--sm')}<span>${esc(t('update.ready', x))}</span><button class="btn btn--secondary btn--sm" data-act="update-install">${esc(t('update.restart'))}</button>${dismiss}</div>`;
+  if (u.status === 'available') return `<div class="mute-banner" role="status">${icon('i-arrow-up', 'icon icon--sm')}<span>${esc(t('update.available', x))}</span><button class="btn btn--secondary btn--sm" data-act="update-download">${esc(t('update.download'))}</button>${dismiss}</div>`;
+  return '';
+}
+
 function renderStatus() {
   const body = $('status-body');
   let html = '';
   if (!S.prefs.welcomeSeen) html += welcomeCard();
+  html += updateBanner();
   if (S.prefs.dnd) html += `<div class="mute-banner" role="status">${icon('i-moon', 'icon icon--sm')}<span>${esc(t('mute.banner'))}</span><button class="btn btn--ghost btn--sm" data-act="dnd-off">${esc(t('mute.off'))}</button></div>`;
   const hooked = S.hooks.status === 'installed';
   const hasHookData = hooked || S.agents.length > 0 || S.sessions.some((x) => x.hooked);
@@ -774,6 +786,10 @@ function renderSettings() {
         <div class="setting-row__text"><div class="setting-row__label">Hive</div><div class="setting-row__hint">${esc(t('about.version', { version: S.version }))}</div></div>
         <button class="btn btn--secondary btn--sm" data-act="open-link" data-link="repo">${esc(t('about.repo'))}</button>
       </div>
+      <div class="setting-row">
+        <div class="setting-row__text"><div class="setting-row__label">${esc(t('set.checkUpdates'))}</div><div class="setting-row__hint">${esc(t(S.update && S.update.mode === 'auto' ? 'set.checkUpdatesHintAuto' : 'set.checkUpdatesHint'))}</div></div>
+        ${sw('checkUpdates', p.checkUpdates, t('set.checkUpdates'))}
+      </div>
       <div class="setting-row"><div class="setting-row__text"><div class="setting-row__label">${esc(t('about.license'))}</div></div><button class="btn btn--ghost btn--sm" data-act="open-link" data-link="license">MIT</button></div>
       <button class="setting-row setting-row--link" data-act="donate-open"><div class="setting-row__text"><div class="setting-row__label">${esc(t('about.donate'))}</div></div>${icon('i-chevron-right', 'icon icon--sm')}</button>
     </div>
@@ -984,6 +1000,9 @@ function onClick(e) {
   if (!qa) return;
   switch (qa.dataset.act) {
     case 'hotkey-record': ui.hotkeyRec = true; ui.hotkeyErr = null; return render();
+    case 'update-install': widget.updateInstall(); return;
+    case 'update-download': widget.updateDownload(); return;
+    case 'update-dismiss': S.update = { ...S.update, status: 'idle', version: null }; widget.updateDismiss(); return render();
     case 'donate-open': ui.donate = true; ui.usdtCopied = false; return render();
     case 'donate-close': ui.donate = false; return render();
     case 'copy-usdt': widget.copyUsdt(); ui.usdtCopied = true; render(); setTimeout(() => { ui.usdtCopied = false; render(); }, 2500); return;

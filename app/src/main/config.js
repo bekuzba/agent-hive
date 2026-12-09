@@ -30,6 +30,7 @@ const DEFAULT_PREFS = {
   expandDelayMs: 250,         // 0 / 150 / 250 / 400 / 700
   dnd: false,                 // «Не беспокоить» (DEV-24)
   hideUntil: 0,               // иконка скрыта: 0 — нет, -1 — пока не включу, иначе метка времени (мс)
+  checkUpdates: true,         // проверять обновления на GitHub Releases (0.3.0)
   notifyDone: true,           // уведомление «Claude закончил» (DEV-29)
   soundDone: true,            // звук «Claude закончил» (запасной путь DEV-29)
   soundOnQuestion: false,     // звук при вопросе (DEV-37)
@@ -81,6 +82,7 @@ function loadPrefs(p = paths()) {
   if (!ICON_SIZES.includes(prefs.iconSize)) prefs.iconSize = DEFAULT_PREFS.iconSize;
   prefs.dnd = !!prefs.dnd;
   prefs.notifyDone = prefs.notifyDone !== false;
+  prefs.checkUpdates = prefs.checkUpdates !== false;
   prefs.soundOnQuestion = !!prefs.soundOnQuestion;
   prefs.soundDone = prefs.soundDone !== false;
   prefs.welcomeSeen = !!prefs.welcomeSeen;
