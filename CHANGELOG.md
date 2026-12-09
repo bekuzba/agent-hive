@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes are listed here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+## [0.3.0] — planned
+
+### Added
+- Linux support: terminals (gnome-terminal, konsole, kitty, alacritty, xterm), session window focus on X11 (`wmctrl`/`xdotool`) with a fallback on Wayland, in-app hints for compositor, tray and hotkey limits.
+- `AppImage` and `.deb` builds attached to GitHub Releases.
+
+## [0.2.0] — planned
+
+Second release: new features plus the rebrand from "Claude Widget" to **Hive** (Agent Hive).
+
+### Added
+- Tray icon with four states and a menu: open panel, Do Not Disturb, hide icon (1 hour / until tomorrow / until turned on), settings, quit.
+- Do Not Disturb: the panel never opens by itself and there are no notifications; the question badge stays visible.
+- System notification when Claude finishes a task that ran for 30 seconds or more (can be turned off).
+- "Yes, and don't ask again" on permission cards — only if Claude Code provides the suggested rules.
+- Global hotkey to open the panel and keyboard shortcuts for Yes / No / Open terminal.
+- First-run guide with a one-click "Connect hooks".
+- Optional sound on a new question (off by default).
+- Windows installer (`.exe`), unsigned, experimental.
+- Release automation: tagging `v*` builds the macOS `.dmg` and Windows `.exe` and attaches them to a GitHub Release.
+
+### Changed
+- New name, icon (honeycomb, amber; violet for a question) and app identity.
+- README, contributing guide and issue templates for the public repository.
+
+## [0.1.0] — first version
+
+### Added
+- Always-on-top overlay icon that stays where you put it; panel opens beside it on hover or click (setting), pinning, open/close delays, three icon and panel sizes.
+- Status tab: sessions with status and current tool, sub-agents, "Claude finished" mark, session count inside the icon.
+- Session details: folder, start time, last request, latest five actions with status, sub-agents, **Open window**.
+- Permission cards: Yes / No / Open terminal, with a configurable wait time; unanswered questions fall back to the terminal.
+- Terminal tab: start `claude "…"` in a chosen folder in Terminal, iTerm2, Warp or Ghostty (macOS) or Windows Terminal, PowerShell, cmd (Windows).
+- Settings: connect/disconnect Claude Code hooks (backup of `settings.json`, byte-exact restore), language, autostart, reset position.
+- Five languages: English, Русский, Español, 简体中文, 日本語.
+- Local hook server on `127.0.0.1` with a secret token.
+- macOS `.dmg` build (unsigned).
+
+### Fixed during development
+- Bash tool description no longer shows leading variable assignments.
+- "Last request" no longer shows service markup.
+- No square shadow around the icon; the panel background is fully opaque.
+
+[Unreleased]: ../../compare/v0.1.0...HEAD
+[0.3.0]: ../../releases/tag/v0.3.0
+[0.2.0]: ../../releases/tag/v0.2.0
+[0.1.0]: ../../releases/tag/v0.1.0

@@ -1,0 +1,59 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please do not paste tokens or the contents of `~/.claude/widget/config.json`.
+        Security problems: see CONTRIBUTING.md, do not open a public issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start a Claude Code session ...
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS (Apple Silicon), macOS (Intel), Windows 11, Windows 10, Other]
+    validations:
+      required: true
+  - type: input
+    id: os_version
+    attributes:
+      label: OS version
+      placeholder: macOS 15.1 / Windows 11 23H2
+  - type: input
+    id: hive_version
+    attributes:
+      label: Hive version
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: input
+    id: claude_version
+    attributes:
+      label: Claude Code version
+      description: Output of `claude --version`
+  - type: dropdown
+    id: hooks
+    attributes:
+      label: Are hooks connected (Settings → Claude Code hooks)?
+      options: ["Yes", "No", "Not sure"]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots / extra info
+      description: Drag images here. Mention your terminal (Terminal, iTerm2, Windows Terminal …) and screen setup (multiple monitors?) if relevant.

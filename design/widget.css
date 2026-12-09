@@ -1,0 +1,1066 @@
+/* ==========================================================================
+   Hive — компоненты
+   Зависит от tokens.css. Разметку см. в mockup.html, описание — SPEC.md.
+   Нейминг: БЭМ-подобный — .block, .block__elem, .block--modifier.
+   Состояние «работает/вопрос/простой» задаётся модификатором
+   --working / --question / --idle, который выставляет --state-color.
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+.cw {                              /* корневой класс любого окна виджета */
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  line-height: var(--lh-base);
+  color: var(--text-1);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+.cw button { font: inherit; color: inherit; }
+.cw svg { display: block; flex: none; }
+.icon { width: 16px; height: 16px; fill: none; stroke: currentColor;
+        stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon--sm { width: 14px; height: 14px; }
+.icon--xs { width: 12px; height: 12px; }
+
+/* Цвет состояния — общий механизм */
+.is-idle     { --state-color: var(--c-idle);     --state-soft: var(--c-idle-soft); }
+.is-working  { --state-color: var(--c-working);  --state-soft: var(--c-working-soft); }
+.is-question { --state-color: var(--c-question); --state-soft: var(--c-question-soft); }
+
+/* ==========================================================================
+   1. Свёрнутая иконка (.orb)
+   Окно свёрнутого виджета: 64×64, прозрачное. Орб 52px по центру,
+   остальное — место под бейдж и тень.
+   ========================================================================== */
+.orb {
+  position: relative;
+  width: var(--icon-size); height: var(--icon-size);
+  border-radius: 50%;
+  border: 0; padding: 0;
+  background: radial-gradient(120% 120% at 30% 20%, #FFC25A 0%, var(--c-brand) 55%, #E0922A 100%);
+  box-shadow: var(--shadow-icon), inset 0 1px 0 rgba(255,255,255,.25);
+  display: grid; place-items: center;
+  cursor: grab;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast);
+}
+.orb:hover  { filter: brightness(1.07); }   /* B-05: без scale — иначе бейдж, метка и тень вылезают за окно (поле 8 px) */
+.orb:active { cursor: grabbing; transform: scale(0.98); }
+.orb:focus-visible { outline: none; box-shadow: var(--shadow-icon), var(--focus-ring); }
+
+.orb__logo { width: 30px; height: 30px; color: #fff; filter: drop-shadow(0 1px 2px rgba(59,36,16,.45)); }
+.orb__logo .logo-rays { stroke: currentColor; }
+
+/* Кольцо состояния вокруг орба */
+.orb::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%;   /* v3.1: вплотную к заливке, без тёмного зазора */
+  border: 2px solid var(--state-color, transparent);
+  pointer-events: none;
+}
+.orb.is-idle::after { border-color: rgba(140,135,129,.55); }
+.orb.is-idle .orb__logo { opacity: .92; }
+
+.orb.is-working .orb__logo { animation: cw-spin var(--dur-spin) linear infinite; }
+.orb.is-question::after { animation: cw-pulse var(--dur-pulse) var(--ease-out) infinite; }
+
+/* Бейдж (число сессий, «?» или галочка).
+   v1.1: бейдж НЕЙТРАЛЬНЫЙ (тёмный фон, белая цифра) — цвет статуса только у кольца.
+   Вынесен наружу на 6 px и отделён от кольца тёмным «вырезом» 2 px.
+   Исключение — «?»: фиолетовая заливка (#8B7CF6), вырез тот же.
+   Окно иконки = орб + 16 px (по 8 px с каждой стороны), иначе вырез обрежется. */
+.orb__badge {
+  position: absolute; top: -5px; right: -5px;
+  min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: var(--r-full);
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  font-size: var(--fs-xs); font-weight: 700; line-height: 20px; text-align: center;
+  box-shadow: 0 0 0 2px var(--badge-cutout),            /* «вырез» */
+              inset 0 0 0 1px rgba(255,255,255,.14);    /* край бейджа на тёмных обоях */
+  font-variant-numeric: tabular-nums;
+}
+.orb.is-idle .orb__badge { display: none; }
+.orb.is-question .orb__badge { background: var(--c-question); color: #14110F; box-shadow: 0 0 0 2px var(--badge-cutout); }
+.orb.is-done .orb__badge { color: var(--c-done); }      /* галочка зелёная на тёмном */
+
+@keyframes cw-spin  { to { transform: rotate(360deg); } }
+@keyframes cw-pulse {
+  0%   { transform: scale(1);    opacity: 1; }
+  70%  { transform: scale(1.18); opacity: 0; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+
+/* ==========================================================================
+   2. Панель (.panel)
+   ========================================================================== */
+.panel {
+  position: relative;
+  width: var(--panel-w); height: var(--panel-h);
+  display: flex; flex-direction: column;
+  background: var(--panel-bg);
+  -webkit-backdrop-filter: var(--panel-blur);
+  backdrop-filter: var(--panel-blur);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-panel), var(--panel-highlight);
+  overflow: hidden;
+}
+.panel__body {
+  flex: 1; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--sp-3);
+  display: flex; flex-direction: column; gap: var(--sp-3);
+}
+/* тонкий скроллбар (Chromium в Electron) */
+.panel__body > * { flex-shrink: 0; }   /* карточки не сжимаются — скроллится тело */
+.panel__body::-webkit-scrollbar { width: 8px; }
+.panel__body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 8px;
+  border: 2px solid transparent; background-clip: padding-box; }
+.panel__body::-webkit-scrollbar-track { background: transparent; }
+
+/* Анимация раскрытия: transform-origin задаётся от угла, где стоит орб */
+.panel--enter { animation: cw-panel-in var(--dur-base) var(--ease-out) both; }
+@keyframes cw-panel-in {
+  from { opacity: 0; transform: scale(.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ==========================================================================
+   3. Навигация (.nav)
+   ========================================================================== */
+.nav {
+  height: var(--nav-h); flex: none;
+  display: flex; align-items: center; gap: var(--sp-1);
+  padding: 0 var(--sp-2);
+  border-bottom: 1px solid var(--divider);
+  -webkit-app-region: drag;            /* за шапку панель можно тащить */
+}
+.nav > * { -webkit-app-region: no-drag; }
+.nav__tab {
+  width: 32px; height: 32px; border-radius: var(--r-sm);
+  border: 0; background: transparent; color: var(--text-2);
+  display: grid; place-items: center; position: relative;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.nav__tab:hover { background: var(--surface-2); color: var(--text-1); }
+.nav__tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.nav__tab[aria-selected="true"] { background: var(--surface-3); color: var(--text-1); }
+.nav__tab[aria-selected="true"]::after {         /* индикатор активной вкладки */
+  content: ""; position: absolute; left: 9px; right: 9px; bottom: -6px; height: 2px;
+  border-radius: 2px; background: var(--c-brand);
+}
+/* Вкладка статуса: логотип окрашен в общее состояние */
+.nav__status .nav__status-logo { width: 18px; height: 18px; color: var(--state-color); }
+.nav__status.is-working .nav__status-logo { animation: cw-spin var(--dur-spin) linear infinite; }
+.nav__status.is-question::before {               /* точка-сигнал вопроса */
+  content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--c-question); box-shadow: 0 0 0 2px var(--panel-bg-solid);
+}
+.nav__title {
+  flex: 1; min-width: 0; padding-left: var(--sp-2);
+  font-size: var(--fs-sm); color: var(--text-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  -webkit-app-region: drag;
+}
+.nav__title b { color: var(--text-1); font-weight: var(--fw-semibold); }
+
+/* ==========================================================================
+   4. Кнопки
+   ========================================================================== */
+.btn {
+  height: var(--btn-h); padding: 0 var(--sp-3);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: var(--r-sm); border: 1px solid transparent;
+  font-size: var(--fs-md); font-weight: var(--fw-medium); white-space: nowrap;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.btn:disabled { opacity: .45; }
+
+.btn--primary { background: var(--c-brand); color: var(--c-on-brand); }
+.btn--primary:hover:not(:disabled)  { background: var(--c-brand-hover); }
+.btn--primary:active:not(:disabled) { background: var(--c-brand-press); }
+
+.btn--secondary { background: var(--surface-2); border-color: var(--border); color: var(--text-1); }
+.btn--secondary:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-strong); }
+
+.btn--danger { background: var(--surface-2); border-color: var(--border); color: var(--text-1); }
+.btn--danger:hover:not(:disabled) { background: var(--c-danger-soft); border-color: rgba(229,103,92,.5); color: #FFB3AC; }
+
+.btn--ghost { background: transparent; color: var(--text-2); padding: 0 var(--sp-2); }
+.btn--ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text-1); }
+
+.btn--sm { height: 26px; padding: 0 var(--sp-2); font-size: var(--fs-sm); }
+.btn--icon { width: 32px; padding: 0; }
+
+/* Демонстрационные классы для макета (форсируют псевдосостояния) */
+.btn--primary.is-hover   { background: var(--c-brand-hover); }
+.btn--secondary.is-hover { background: var(--surface-3); border-color: var(--border-strong); }
+.btn--danger.is-hover    { background: var(--c-danger-soft); border-color: rgba(229,103,92,.5); color: #FFB3AC; }
+.btn--ghost.is-hover     { background: var(--surface-2); color: var(--text-1); }
+.is-focus                { box-shadow: var(--focus-ring); }
+
+/* ==========================================================================
+   5. Подписи секций, чипы
+   ========================================================================== */
+.section-label {
+  display: flex; align-items: center; gap: var(--sp-2);
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold);
+  letter-spacing: .04em; text-transform: uppercase; color: var(--text-3);
+  padding: 0 var(--sp-1);
+  margin-bottom: calc(var(--sp-1) * -1);
+}
+.section-label__count { color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+.chip {                                    /* имя инструмента, тип агента, среда */
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 18px; padding: 0 6px; border-radius: var(--r-xs);
+  background: var(--surface-2); color: var(--text-2);
+  font-size: var(--fs-xs); font-weight: var(--fw-medium); white-space: nowrap;
+}
+.chip--tool  { font-family: var(--font-mono); color: var(--text-1); background: var(--surface-3); }
+.chip--state { background: var(--state-soft); color: var(--state-color); }
+
+.code {                                    /* inline-код: команды, пути, URL */
+  font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-code);
+}
+.truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--state-color);
+}
+.status-dot.is-working { box-shadow: 0 0 0 3px var(--c-working-soft); animation: cw-breathe 1.8s ease-in-out infinite; }
+.status-dot.is-question { box-shadow: 0 0 0 3px var(--c-question-soft); }
+@keyframes cw-breathe { 50% { box-shadow: 0 0 0 5px rgba(63,185,122,.05); } }
+
+/* ==========================================================================
+   6. Баннер «хуки не подключены»
+   ========================================================================== */
+.hooks-banner {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--c-brand-soft);
+  border: 1px solid rgba(242,169,59,.35);
+}
+.hooks-banner__icon { color: var(--c-brand); }
+.hooks-banner__text { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--text-2); line-height: var(--lh-tight); }
+.hooks-banner__text b { display: block; color: var(--text-1); font-size: var(--fs-md); font-weight: var(--fw-semibold); margin-bottom: 2px; }
+
+/* ==========================================================================
+   7. Карточка вопроса (.q-card)
+   --permission: запрос разрешения (Нет / Да)
+   --waiting:    Claude ждёт ответа (только «Открыть терминал»)
+   ========================================================================== */
+.q-card {
+  --state-color: var(--c-question);
+  position: relative;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, var(--c-question-soft), rgba(139,124,246,.06));
+  border: 1px solid var(--c-question-border);
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  overflow: hidden;
+  animation: cw-card-in var(--dur-slow) var(--ease-out) both;
+}
+@keyframes cw-card-in { from { opacity: 0; transform: translateY(-6px); } }
+
+.q-card__head { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.q-card__title { font-weight: var(--fw-semibold); font-size: var(--fs-md); white-space: nowrap; }
+.q-card__source {                         /* «из сессии widget · ~/Projects/widget» */
+  margin-left: auto; min-width: 0;
+  font-size: var(--fs-xs); color: var(--text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.q-card__subject {                         /* что именно: команда/файл/URL */
+  padding: var(--sp-2) 10px;
+  border-radius: var(--r-sm);
+  background: rgba(0,0,0,.28);
+  border: 1px solid var(--divider);
+  font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.45; color: var(--text-code);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  user-select: text; cursor: text;
+}
+.q-card__subject--expanded { -webkit-line-clamp: unset; max-height: 160px; overflow-y: auto; }
+.q-card__desc { font-size: var(--fs-sm); color: var(--text-2); line-height: var(--lh-tight); }
+
+.q-card__actions { display: flex; align-items: center; gap: var(--sp-2); }
+.q-card__actions .btn--ghost { margin-right: auto; padding-left: 6px; }
+.q-card__actions .btn--secondary,
+.q-card__actions .btn--primary,
+.q-card__actions .btn--danger { min-width: 56px; }
+
+/* Полоса таймаута: ширина = оставшееся время / таймаут. Обновлять из JS через --progress */
+.q-card__timer {
+  position: absolute; left: 0; bottom: 0; height: 2px;
+  width: calc(var(--progress, 1) * 100%);
+  background: var(--c-question); opacity: .7;
+  transition: width 1s linear;
+}
+.q-card__timeleft { font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+.q-card--waiting { background: var(--surface-1); border-color: var(--c-question-border); }
+.q-card--waiting .q-card__subject { -webkit-line-clamp: 2; font-family: var(--font-ui); font-size: var(--fs-md); background: transparent; border: 0; padding: 0; color: var(--text-1); }
+
+/* ==========================================================================
+   8. Строка сессии (.session-row)
+   ========================================================================== */
+.session-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.session-row {
+  width: 100%; min-height: var(--row-h);
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-areas: "dot top side" ".   act act";
+  align-items: center; column-gap: 10px; row-gap: 3px;
+  padding: var(--sp-2) 10px var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md); border: 0;
+  background: var(--surface-1);
+  text-align: left;
+  transition: background var(--dur-fast);
+}
+.session-row:hover, .session-row.is-hover { background: var(--surface-2); }
+.session-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.session-row > .status-dot { grid-area: dot; }
+.session-row__top { grid-area: top; display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; }
+.session-row__name { font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.session-row__path { font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.session-row__activity {
+  grid-area: act;
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap;
+}
+.session-row__activity > * { flex: none; }
+.session-row__tool { color: var(--text-1); }
+/* Длинные имена инструментов (mcp__…) усекаются, но не сжимаются: «Bash» остаётся целым */
+.session-row__activity { overflow: hidden; }
+.session-row__activity > .session-row__tool { flex: 0 0 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-row__activity > .session-row__arg {   /* усекается только аргумент */
+  flex: 0 1 auto; min-width: 24px; overflow: hidden; text-overflow: ellipsis;
+}
+.session-row__activity .sep { color: var(--text-3); }
+.session-row__time { color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.session-row.is-question .session-row__activity { color: var(--c-question); }
+.session-row.is-idle .session-row__activity { color: var(--text-3); }
+.session-row__side { grid-area: side; display: flex; align-items: center; gap: 4px; }
+.session-row__go { color: var(--text-3); opacity: 0; transition: opacity var(--dur-fast); }
+.session-row:hover .session-row__go, .session-row.is-hover .session-row__go,
+.session-row:focus-visible .session-row__go { opacity: 1; }
+
+/* ==========================================================================
+   9. Нижняя панель агентов (.agents-footer)
+   ========================================================================== */
+.agents-footer {
+  flex: none;
+  border-top: 1px solid var(--divider);
+  background: rgba(0,0,0,.18);
+  display: flex; flex-direction: column;
+  max-height: 55%;
+  transition: max-height var(--dur-base) var(--ease-out);
+}
+.agents-footer__bar {
+  height: var(--agents-bar-h); flex: none;
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: 0 var(--sp-3);
+  border: 0; background: transparent; width: 100%; text-align: left;
+  font-size: var(--fs-sm); color: var(--text-2);
+}
+.agents-footer__bar:hover { background: var(--surface-1); color: var(--text-1); }
+.agents-footer__bar:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
+.agents-footer__bar b { color: var(--text-1); font-weight: var(--fw-semibold); }
+.agents-footer__live { display: flex; gap: 3px; margin-left: auto; align-items: center; }
+.agents-footer__chev { color: var(--text-3); transition: transform var(--dur-base) var(--ease-out); }
+.agents-footer--open .agents-footer__chev { transform: rotate(180deg); }
+.agents-footer__list {
+  display: none; margin: 0; padding: 0 var(--sp-2) var(--sp-2); list-style: none;
+  overflow-y: auto; min-height: 0;
+}
+.agents-footer--open .agents-footer__list { display: flex; flex-direction: column; gap: 2px; }
+.agents-footer--empty .agents-footer__bar { color: var(--text-3); }
+
+.agent-row {
+  display: grid; grid-template-columns: 1fr auto; column-gap: var(--sp-2); row-gap: 2px;
+  padding: 6px var(--sp-2); border-radius: var(--r-sm);
+}
+.agent-row:hover { background: var(--surface-1); }
+.agent-row__desc { font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.agent-row__time { font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; align-self: center; }
+.agent-row__meta { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; min-width: 0;
+  font-size: var(--fs-xs); color: var(--text-3); }
+.agent-row__meta .truncate { flex: 1; }
+
+/* ==========================================================================
+   10. Пустое состояние
+   ========================================================================== */
+.empty {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--sp-2); text-align: center; padding: var(--sp-6) var(--sp-5);
+}
+.empty__art { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-1); color: var(--c-idle); margin-bottom: var(--sp-2); }
+.empty__art svg { width: 28px; height: 28px; }
+.empty__title { font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.empty__text { font-size: var(--fs-sm); color: var(--text-2); max-width: 240px; }
+.empty .btn { margin-top: var(--sp-2); }
+
+/* ==========================================================================
+   11. Вкладка «Терминал»: выбор папки + композер
+   ========================================================================== */
+.folder-picker { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; border: 0; }
+.folder-option {
+  display: flex; align-items: center; gap: var(--sp-3);
+  min-height: 40px; padding: 6px var(--sp-3);
+  border-radius: var(--r-md); border: 1px solid transparent;
+  background: transparent; width: 100%; text-align: left;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+.folder-option:hover { background: var(--surface-2); }
+.folder-option:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.folder-option__icon { color: var(--text-3); }
+.folder-option__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.folder-option__name { font-weight: var(--fw-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folder-option__path { font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folder-option__check { color: var(--c-brand); visibility: hidden; }
+.folder-option[aria-checked="true"] { background: var(--c-brand-soft); border-color: rgba(242,169,59,.4); }
+.folder-option[aria-checked="true"] .folder-option__icon,
+.folder-option[aria-checked="true"] .folder-option__check { color: var(--c-brand); visibility: visible; }
+.folder-option--browse .folder-option__name { color: var(--text-2); font-weight: var(--fw-regular); }
+
+.composer {
+  flex: none; position: relative;
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+  border-top: 1px solid var(--divider);
+}
+.composer__target {                        /* строка «Откроется в: iTerm2 · ~/…/app» */
+  display: flex; align-items: center; gap: 6px;
+  font-size: var(--fs-xs); color: var(--text-3); margin: 0 2px var(--sp-2);
+  min-width: 0;
+}
+.composer__target b { color: var(--text-2); font-weight: var(--fw-medium); }
+.composer__box {
+  display: flex; align-items: flex-end; gap: 6px;
+  min-height: var(--input-h); padding: 5px;
+  border-radius: var(--r-md);
+  background: var(--surface-2); border: 1px solid var(--border);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.composer__box:focus-within { border-color: rgba(242,169,59,.7); box-shadow: 0 0 0 3px rgba(242,169,59,.18); }
+.composer__env {
+  height: 28px; padding: 0 6px 0 7px; gap: 3px;
+  display: inline-flex; align-items: center;
+  border: 0; border-radius: var(--r-sm); background: var(--surface-2); color: var(--text-2);
+}
+.composer__env:hover, .composer__env[aria-expanded="true"] { background: var(--surface-3); color: var(--text-1); }
+.composer__env:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.composer__input {
+  flex: 1; min-width: 0; min-height: 28px; max-height: 96px;
+  resize: none; border: 0; outline: 0; background: transparent;
+  padding: 5px 2px; font: inherit; color: var(--text-1); line-height: 18px;
+  user-select: text;
+}
+.composer__input::placeholder { color: var(--text-3); }
+.composer__send {
+  width: 28px; height: 28px; border-radius: var(--r-sm); border: 0;
+  display: grid; place-items: center;
+  background: var(--c-brand); color: var(--c-on-brand);
+  transition: background var(--dur-fast), opacity var(--dur-fast);
+}
+.composer__send:hover { background: var(--c-brand-hover); }
+.composer__send:disabled { background: var(--surface-3); color: var(--text-3); }
+.composer__send:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.composer__hint { font-size: var(--fs-xs); color: var(--text-3); margin: 6px 2px 0; }
+.kbd { font-family: var(--font-ui); font-size: 10px; padding: 1px 4px; border-radius: 3px;
+  border: 1px solid var(--border-strong); color: var(--text-2); }
+
+/* Меню выбора терминала */
+.env-menu {
+  position: absolute; left: var(--sp-3); bottom: calc(100% - 4px);
+  width: 220px; padding: var(--sp-1);
+  border-radius: var(--r-md);
+  background: var(--surface-menu);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-menu);
+  margin: 0; list-style: none;
+  animation: cw-menu-in var(--dur-fast) var(--ease-out) both;
+  transform-origin: bottom left;
+  z-index: 10;
+}
+@keyframes cw-menu-in { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+.env-menu__label { font-size: var(--fs-xs); color: var(--text-3); padding: 6px var(--sp-2) 4px; }
+.env-menu__item {
+  display: flex; align-items: center; gap: var(--sp-2);
+  width: 100%; height: 32px; padding: 0 var(--sp-2);
+  border: 0; border-radius: var(--r-sm); background: transparent; text-align: left;
+}
+.env-menu__item:hover, .env-menu__item.is-hover { background: var(--surface-3); }
+.env-menu__item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(242,169,59,.85); }
+.env-menu__item .env-menu__name { flex: 1; }
+.env-menu__item .env-menu__check { color: var(--c-brand); visibility: hidden; }
+.env-menu__item[aria-checked="true"] .env-menu__check { visibility: visible; }
+.env-menu__badge { font-size: var(--fs-xs); color: var(--text-3); }
+.env-menu__sep { height: 1px; background: var(--divider); margin: 4px 2px; }
+.env-menu--static { position: static; animation: none; }
+
+.term-glyph {                              /* мини-иконка терминала в меню (буквенный аватар) */
+  width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center;
+  font-size: 10px; font-weight: 700; color: #fff; flex: none;
+  font-family: var(--font-mono);
+}
+
+/* ==========================================================================
+   12. Настройки
+   ========================================================================== */
+.settings-group { display: flex; flex-direction: column; border-radius: var(--r-md); background: var(--surface-1); }
+.setting-row {
+  display: flex; align-items: center; gap: var(--sp-3);
+  min-height: 40px; padding: 6px var(--sp-3);
+}
+.setting-row + .setting-row { border-top: 1px solid var(--divider); }
+.setting-row__text { flex: 1; min-width: 0; }
+.setting-row__label { font-size: var(--fs-md); }
+.setting-row__hint { font-size: var(--fs-xs); color: var(--text-3); line-height: var(--lh-tight); margin-top: 2px; }
+.setting-row__status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--c-working); margin-top: 2px; }
+
+/* Переключатель: <button role="switch" aria-checked> */
+.switch {
+  position: relative; width: 34px; height: 20px; flex: none;
+  border-radius: var(--r-full); border: 0; padding: 0;
+  background: rgba(255,255,255,.18);
+  transition: background var(--dur-base);
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.4);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.switch[aria-checked="true"] { background: var(--c-brand); }
+.switch[aria-checked="true"]::after { transform: translateX(14px); }
+.switch:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.switch:disabled { opacity: .4; }
+
+/* Поле числа с суффиксом */
+.num-field {
+  display: inline-flex; align-items: center; height: 28px; padding: 0 8px;
+  border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border);
+  font-size: var(--fs-md);
+}
+.num-field input { width: 36px; border: 0; outline: 0; background: transparent; color: var(--text-1);
+  font: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+.num-field span { color: var(--text-3); margin-left: 3px; }
+.num-field:focus-within { border-color: rgba(242,169,59,.7); }
+
+/* Селект (нативный, стилизованный) */
+.select {
+  height: 28px; padding: 0 26px 0 10px; max-width: 150px;
+  border-radius: var(--r-sm); background-color: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text-1); font: inherit; font-size: var(--fs-md);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23B9B2AA' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
+}
+.select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.settings-footer { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0; }
+.settings-footer .version { margin-left: auto; font-size: var(--fs-xs); color: var(--text-3); }
+
+/* ==========================================================================
+   13. Дополнительные состояния карточек вопросов
+   ========================================================================== */
+/* Ответ отправлен — карточка гаснет и через 1.2 с уезжает (collapse по высоте) */
+.q-card--sent { background: var(--surface-1); border-color: var(--border); }
+.q-card--sent .q-card__subject { opacity: .55; -webkit-line-clamp: 1; }
+.q-card__result { display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
+  font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.q-card__result--allow { color: var(--c-working); }
+.q-card__result--deny  { color: var(--c-danger); }
+.q-card__result--term  { color: var(--text-2); }
+.q-card--leaving { animation: cw-card-out var(--dur-slow) var(--ease-in) forwards; }
+@keyframes cw-card-out { to { opacity: 0; transform: translateY(-6px); } }
+
+/* Время вышло — вопрос ушёл в терминал */
+.q-card--expired { background: var(--surface-1); border-color: var(--border); border-style: dashed; }
+.q-card--expired .q-card__title { color: var(--text-2); }
+
+/* Ошибка отправки ответа */
+.q-card--error { border-color: rgba(229,103,92,.55); background: linear-gradient(180deg, var(--c-danger-soft), rgba(229,103,92,.04)); }
+.inline-error { display: flex; align-items: flex-start; gap: 6px; font-size: var(--fs-sm); color: #FFB3AC; line-height: var(--lh-tight); }
+.inline-error .icon { margin-top: 1px; color: var(--c-danger); }
+
+/* Стопка: видно до 2 карточек полностью, остальные — строкой «Ещё N вопросов» */
+.q-more {
+  display: flex; align-items: center; gap: var(--sp-2); width: 100%;
+  height: 32px; padding: 0 var(--sp-3); border-radius: var(--r-md);
+  border: 1px dashed var(--c-question-border); background: transparent; color: var(--c-question);
+  font-size: var(--fs-sm); font-weight: var(--fw-medium); text-align: left;
+}
+.q-more:hover { background: var(--c-question-soft); }
+.q-more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.q-more .icon { margin-left: auto; }
+
+/* ==========================================================================
+   14. Композер: запуск и ошибка запуска
+   ========================================================================== */
+.composer--error .composer__box { border-color: rgba(229,103,92,.7); }
+.composer__error { margin: 0 2px var(--sp-2); }
+.composer--launching .composer__send { background: var(--c-brand-press); }
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35);
+  border-top-color: #fff; animation: cw-spin .8s linear infinite; }
+
+/* ==========================================================================
+   15. Настройки: состояния хуков
+   ========================================================================== */
+.setting-row__status--off   { color: var(--text-3); }
+.setting-row__status--error { color: #FFB3AC; }
+.setting-row__path { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; user-select: text; }
+
+/* Меньше движения: выключаем бесконечные анимации (вращение, пульс, дыхание) */
+@media (prefers-reduced-motion: reduce) {
+  .cw *, .cw *::before, .cw *::after { animation: none !important; }
+}
+
+/* ==========================================================================
+   v2 — добавлено после ревью функционала
+   16. Состояние «Claude закончил» (.is-done)
+   Приоритет индикатора: question > working > done > idle.
+   «Готово» висит, пока пользователь не откроет панель (или не кликнет сессию).
+   ========================================================================== */
+.is-done { --state-color: var(--c-done); --state-soft: var(--c-done-soft); }
+
+.orb.is-done::after { border-color: var(--c-done); }
+.orb.is-done .orb__badge { padding: 0; display: grid; place-items: center; }
+.orb__badge .icon { width: 12px; height: 12px; stroke-width: 3; }
+
+.nav__status.is-done::before {                  /* зелёная точка «есть непросмотренное» */
+  content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--c-done); box-shadow: 0 0 0 2px var(--panel-bg-solid);
+}
+
+/* Строка сессии: галочка вместо точки + последний запрос */
+.session-row > .done-mark { grid-area: dot; width: 12px; height: 12px; margin-left: -2px;
+  color: var(--c-done); stroke-width: 3; }
+.session-row.is-done .session-row__activity { color: var(--c-done); }
+.session-row.is-done { background: linear-gradient(90deg, var(--c-done-soft), var(--surface-1) 60%); }
+.session-row__prompt { color: var(--text-2); }      /* «Добавь тесты для парсера» — усекается */
+
+/* ---------- ДАЛЬШЕ (17–19) — ИДЕИ v2, в первую версию не входят (SPEC §12) ---------- */
+/* ==========================================================================
+   17. Split-кнопка «Да ▾» и всплывающее меню (.pop-menu)
+   ========================================================================== */
+.split-btn { display: inline-flex; border-radius: var(--r-sm); }
+.split-btn > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split-btn > .btn + .btn {
+  border-top-left-radius: 0; border-bottom-left-radius: 0;
+  width: 24px; padding: 0; min-width: 0;
+  box-shadow: inset 1px 0 0 rgba(0,0,0,.22);
+}
+.split-btn > .btn + .btn:focus-visible { box-shadow: var(--focus-ring); }
+.split-btn > .btn + .btn[aria-expanded="true"] { background: var(--c-brand-press); }
+.q-card__actions .split-btn > .btn:first-child { min-width: 48px; }
+
+.pop-menu {
+  position: absolute; z-index: 10; margin: 0; list-style: none;
+  min-width: 220px; max-width: 300px; padding: var(--sp-1);
+  border-radius: var(--r-md); background: var(--surface-menu);
+  border: 1px solid var(--border-strong); box-shadow: var(--shadow-menu);
+  animation: cw-menu-in var(--dur-fast) var(--ease-out) both;
+}
+.pop-menu__item {
+  display: flex; align-items: center; gap: var(--sp-2);
+  width: 100%; min-height: 32px; padding: 6px var(--sp-2);
+  border: 0; border-radius: var(--r-sm); background: transparent; text-align: left;
+  font-size: var(--fs-md); line-height: var(--lh-tight);
+}
+.pop-menu__item:hover, .pop-menu__item.is-hover { background: var(--surface-3); }
+.pop-menu__item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(242,169,59,.85); }
+.pop-menu__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pop-menu__hint { font-size: var(--fs-xs); color: var(--text-3); }
+.pop-menu__hint .code { font-size: 11px; }
+.pop-menu__check { color: var(--c-brand); visibility: hidden; }
+.pop-menu__item[aria-checked="true"] .pop-menu__check { visibility: visible; }
+.pop-menu__shortcut { margin-left: auto; font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; }
+.pop-menu__sep { height: 1px; background: var(--divider); margin: 4px 2px; }
+.pop-menu__label { font-size: var(--fs-xs); color: var(--text-3); padding: 6px var(--sp-2) 4px; }
+.pop-menu--static { position: static; animation: none; }
+
+/* ==========================================================================
+   18. Горячие клавиши
+   .cw--kbd на корне панели — панель открыта с клавиатуры: показываем подсказки
+   ========================================================================== */
+.btn .kbd { margin-left: 2px; display: none; border-color: currentColor; opacity: .7;
+  color: inherit; font-size: 10px; line-height: 1.3; }
+.cw--kbd .btn .kbd { display: inline-block; }
+
+.hotkey-field {                                     /* запись сочетания клавиш */
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 28px; min-width: 96px; padding: 0 8px; justify-content: center;
+  border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border);
+  font-size: var(--fs-md); color: var(--text-1); white-space: nowrap;
+}
+.hotkey-field:hover { border-color: var(--border-strong); }
+.hotkey-field:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hotkey-field--recording { border-color: rgba(242,169,59,.8); color: var(--c-brand); box-shadow: 0 0 0 3px rgba(242,169,59,.18); }
+.hotkey-field--error { border-color: rgba(229,103,92,.7); }
+
+/* ==========================================================================
+   19. Тихий режим и скрытие
+   .orb.is-muted — «Не беспокоить»: иконка приглушена, луна справа сверху.
+   Индикатор состояния (кольцо/бейдж) работает как обычно, но панель сама не раскрывается.
+   ========================================================================== */
+/* v2.1: приглушается только заливка орба (серо-коричневая), а не весь элемент: кольцо, число и метки сохраняют цвета.
+   Луна — справа сверху (слева снизу занята меткой «готово»). Раскладка меток: сверху справа луна, снизу слева «готово», число и «?» внутри орба. */
+.orb.is-muted { background: radial-gradient(120% 120% at 30% 20%, #BBAE92 0%, #9A8A6C 55%, #857557 100%); }
+.orb.is-muted .orb__logo { opacity: .85; }
+.orb__mute {
+  position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%;
+  display: none; place-items: center;
+  background: var(--badge-bg); color: var(--text-1); box-shadow: 0 0 0 2px var(--badge-cutout);
+}
+.orb--s .orb__mute { width: 16px; height: 16px; }
+.orb--l .orb__mute { width: 20px; height: 20px; }
+.orb__mute .icon { width: 11px; height: 11px; }
+.orb.is-muted .orb__mute { display: grid; }
+
+.mute-banner {                                      /* полоска в панели в тихом режиме */
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: 6px var(--sp-3); border-radius: var(--r-md);
+  background: var(--surface-1); color: var(--text-2); font-size: var(--fs-sm);
+}
+.mute-banner .btn { margin-left: auto; }
+
+/* Значок в строке меню / трее (рисуется нативно, здесь — эталон) */
+.tray-icon { position: relative; width: 18px; height: 18px; color: currentColor; }
+.tray-icon svg { width: 18px; height: 18px; }
+.tray-icon__dot { position: absolute; right: -1px; bottom: -1px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--state-color); box-shadow: 0 0 0 1.5px var(--tray-bg, #1E1C1A); }
+.tray-icon.is-idle .tray-icon__dot { display: none; }
+
+/* ---------- 20 — снова первая версия ---------- */
+/* ==========================================================================
+   20. Языки
+   ========================================================================== */
+.cw:lang(ja), :lang(ja) .cw {   /* только корень: .code и команды сохраняют моноширинный */
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+               "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", sans-serif;
+}
+.cw:lang(zh), :lang(zh) .cw { line-height: 1.5; }
+:lang(zh) .section-label, :lang(ja) .section-label { letter-spacing: 0; }
+
+/* v2: итог в отправленной карточке не переносится, усекается заголовок */
+.q-card__result { white-space: nowrap; flex: none; }
+.q-card--sent .q-card__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+
+/* Плотное тело панели (вкладка «Настройки»): промежутки 8 px вместо 12 */
+.panel__body--dense { gap: var(--sp-2); }
+
+/* ==========================================================================
+   21. Панель: булавка, размеры панели и иконки (AC-11, первая версия)
+   ========================================================================== */
+/* Булавка в шапке, перед шестерёнкой. <button class="nav__tab nav__pin" aria-pressed> */
+.nav__pin[aria-pressed="true"] { background: var(--c-brand-soft); color: var(--c-brand); }
+.nav__pin[aria-pressed="true"]:hover { background: rgba(242,169,59,.24); color: var(--c-brand-hover); }
+.nav__pin .pin-fill { fill: none; }
+.nav__pin[aria-pressed="true"] .pin-fill { fill: currentColor; }
+.nav__pin.is-hover { background: var(--surface-2); color: var(--text-1); }
+
+/* Размер панели — модификатор на .panel; окно BrowserWindow = тот же размер */
+.panel--compact { --panel-w: 320px; --panel-h: 420px; }
+.panel--large   { --panel-w: 420px; --panel-h: 600px; }
+.panel--compact .panel__body { padding: 10px; gap: 10px; }
+.panel--compact .q-card { padding: 10px; }
+.panel--compact .session-row { padding-left: 10px; padding-right: 8px; column-gap: 8px; }
+
+/* Размер иконки — модификатор на .orb; окно свёрнутого виджета = орб + 12 px */
+.orb--s { --icon-size: 44px; }   /* окно 60×60 */
+.orb--l { --icon-size: 64px; }   /* окно 80×80 */
+.orb--s .orb__logo { width: 24px; height: 24px; }
+.orb--l .orb__logo { width: 34px; height: 34px; }
+.orb--s .orb__badge { min-width: 18px; height: 18px; line-height: 18px; font-size: 10px; }
+.orb--l .orb__badge { min-width: 22px; height: 22px; line-height: 22px; font-size: 12px; }
+
+/* Сегментированный переключатель: <div class="segmented" role="radiogroup"><button role="radio" aria-checked> */
+.segmented {
+  display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--r-sm);
+  background: rgba(0,0,0,.25); border: 1px solid var(--border);
+}
+.segmented > button {
+  min-width: 34px; height: 24px; padding: 0 8px; border: 0; border-radius: 4px;
+  background: transparent; color: var(--text-2); font-size: var(--fs-sm); font-weight: var(--fw-medium);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.segmented > button:hover { color: var(--text-1); background: var(--surface-2); }
+.segmented > button[aria-checked="true"] { background: var(--surface-3); color: var(--text-1); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.segmented > button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.segmented--fill { display: flex; width: 100%; }
+.segmented--fill > button { flex: 1; padding: 0 4px; }
+.segmented:has(button:disabled) { opacity: .45; }
+
+/* Строка настроек «в столбик»: подпись сверху, контрол во всю ширину */
+.setting-row--stack { flex-direction: column; align-items: stretch; gap: 6px; padding-top: 8px; padding-bottom: 10px; }
+.setting-row--stack .setting-row__head { display: flex; align-items: baseline; gap: var(--sp-2); }
+.setting-row--stack .setting-row__head .setting-row__hint { margin: 0; }
+.setting-row__value { margin-left: auto; font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; }
+
+/* ==========================================================================
+   22. Раскрытие сессии — аккордеон (AC-12, первая версия)
+   <li class="session-item [session-item--open]">
+     <button class="session-row …" aria-expanded aria-controls="sd-1"> … <svg class="session-row__chev"> </button>
+     <div class="session-details" id="sd-1" role="region"><div class="session-details__inner"> … </div></div>
+   </li>
+   Одновременно открыт только один. Клик по шапке — раскрыть/свернуть (окно больше НЕ активирует:
+   для этого кнопка «Открыть окно» внутри).
+   ========================================================================== */
+.session-item { border-radius: var(--r-md); }
+.session-row__chev { color: var(--text-3); width: 14px; height: 14px;
+  transition: transform var(--dur-base) var(--ease-out), color var(--dur-fast); }
+.session-row:hover .session-row__chev { color: var(--text-1); }
+.session-item--open .session-row__chev { transform: rotate(180deg); color: var(--text-1); }
+.session-item--open > .session-row {
+  background: var(--surface-2);
+  border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+}
+
+/* Раскрытие: grid-template-rows 0fr → 1fr — плавно и без расчёта высоты в JS */
+.session-details {
+  display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-base) var(--ease-out);
+  background: var(--surface-2);
+  border-bottom-left-radius: var(--r-md); border-bottom-right-radius: var(--r-md);
+}
+.session-item--open .session-details { grid-template-rows: 1fr; }
+.session-details__inner {
+  min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 0 var(--sp-3) 0 30px;            /* текст выровнен по имени сессии (после точки) */
+  opacity: 0; transition: opacity var(--dur-fast) var(--ease-out), padding var(--dur-base) var(--ease-out);
+}
+.session-item--open .session-details__inner { padding-top: 2px; padding-bottom: var(--sp-3); opacity: 1; }
+
+.sd-block { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sd-label { font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-3);
+  letter-spacing: .04em; text-transform: uppercase; display: flex; gap: 6px; align-items: baseline; }
+.sd-label .section-label__count { letter-spacing: 0; }
+
+/* Путь и время работы */
+.sd-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: var(--fs-xs); color: var(--text-3); }
+.sd-meta__path { flex: 1 1 auto; min-width: 0; font-family: var(--font-mono); font-size: 11px; color: var(--text-2);
+  overflow-wrap: anywhere; user-select: text; cursor: text; }
+.sd-meta__uptime { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Последний запрос — 2 строки с многоточием */
+.sd-prompt { font-size: var(--fs-md); color: var(--text-1); line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  user-select: text; }
+
+/* Текущее действие */
+.sd-now { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-sm); }
+.sd-now .code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-now .session-row__time { margin-left: auto; }
+
+/* Лента последних действий */
+.act-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.act-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto 14px; align-items: center; column-gap: 8px;
+  min-height: 24px; font-size: var(--fs-sm); }
+.act-row__icon { width: 14px; height: 14px; color: var(--text-3); }
+.act-row__arg { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-row__arg b { font-family: var(--font-ui); font-weight: var(--fw-medium); color: var(--text-1); margin-right: 4px; }
+.act-row__ago { font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.act-row__status { width: 14px; height: 14px; stroke-width: 2.5; }
+.act-row__status--ok   { color: var(--c-working); }
+.act-row__status--fail { color: var(--c-danger); }
+.act-row .spinner { width: 12px; height: 12px; border-width: 2px; border-color: rgba(63,185,122,.3); border-top-color: var(--c-working); }
+
+/* Субагенты сессии */
+.sd-agent { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-sm); min-height: 22px; }
+.sd-agent__desc { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-agent .session-row__time { font-size: var(--fs-xs); }
+
+/* Без хуков */
+.sd-nohooks { display: flex; align-items: center; gap: var(--sp-2); padding: 8px 10px; border-radius: var(--r-sm);
+  background: rgba(0,0,0,.2); border: 1px dashed var(--border-strong); font-size: var(--fs-sm); color: var(--text-2); }
+.sd-nohooks .icon { color: var(--c-brand); }
+.sd-nohooks .btn { margin-left: auto; }
+
+.sd-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+
+/* Компактная панель — плотнее */
+.panel--compact .session-details__inner { padding-left: 26px; padding-right: 10px; gap: 8px; }
+.panel--compact .act-row__ago { display: none; }          /* время — в title строки */
+.panel--compact .act-row { grid-template-columns: 16px minmax(0, 1fr) 14px; }
+
+/* ==========================================================================
+   23. v1.1: метка «готово» — отдельно от бейджа и кольца
+   «Готово» больше не состояние кольца, а независимая метка в нижнем левом углу:
+   видна поверх любого состояния (работает / вопрос / простой).
+   <span class="orb__done" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+   Показывать классом .has-done на .orb. Счётчик/«?» — справа сверху, как раньше.
+   Если все сессии простаивают и есть «готово» — .orb.is-done (зелёное кольцо) + .has-done.
+   ========================================================================== */
+.orb__done {
+  position: absolute; bottom: -5px; left: -5px;
+  width: 18px; height: 18px; border-radius: 50%;
+  display: none; place-items: center;
+  background: var(--c-done); color: #0F2A1C;
+  box-shadow: 0 0 0 2px var(--badge-cutout);          /* тот же вырез, что у бейджа */
+}
+.orb__done .icon { width: 11px; height: 11px; stroke-width: 3.2; }
+.orb.has-done .orb__done { display: grid; animation: cw-pop var(--dur-slow) var(--ease-out); }
+.orb.is-done .orb__badge { display: none; }            /* галочка теперь только внизу слева */
+.orb--s .orb__done { width: 16px; height: 16px; }
+.orb--s .orb__done .icon { width: 10px; height: 10px; }
+.orb--l .orb__done { width: 20px; height: 20px; }
+.orb--l .orb__done .icon { width: 12px; height: 12px; }
+@keyframes cw-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .orb.has-done .orb__done { animation: none; } }
+
+
+/* ==========================================================================
+   24. v1.2: число сессий — белые цифры внутри орба, под логотипом (без плашки)
+   Решение пользователя; заменяет нейтральный бейдж из §«бейдж» (B-01) для счётчика и «?».
+   На .orb ставится .has-count, когда в .orb__badge есть текст («2», «99+», «?»).
+   Метка «готово» (.orb__done, §23) остаётся внизу слева, вырез и вынос те же.
+   ========================================================================== */
+.orb .orb__badge, .orb.is-question .orb__badge {
+  top: auto; right: auto; left: 0; bottom: 5px; width: 100%;
+  min-width: 0; height: auto; padding: 0; border-radius: 0;
+  background: none; box-shadow: none;
+  color: #fff; text-shadow: 0 1px 2px rgba(59,36,16,.45); font-size: 12px; line-height: 12px; font-weight: 800;
+  pointer-events: none;
+}
+.orb--s .orb__badge { bottom: 3px; font-size: 10px; line-height: 10px; }
+.orb--l .orb__badge { bottom: 7px; font-size: 14px; line-height: 14px; }
+.orb.has-count .orb__logo { margin-top: -10px; width: 26px; height: 26px; }       /* логотип приподнят и чуть меньше */
+.orb--s.has-count .orb__logo { margin-top: -8px;  width: 20px; height: 20px; }
+.orb--l.has-count .orb__logo { margin-top: -12px; width: 30px; height: 30px; }
+
+/* ==========================================================================
+   25. v1.3 (AC-13): иконка остаётся на месте, панель открывается рядом
+   Раскладка окна: .dock = окно иконки (орб + поле 8 px) + окно панели, вплотную.
+   Зазор между краем орба и панелью = поле окна иконки = 8 px.
+   Направление — по углу экрана (SPEC §11.8): .dock--down | --up | --right | --left;
+   выравнивание по ортогональной оси — .dock--start | --end | --center.
+   ========================================================================== */
+.dock { display: inline-flex; align-items: flex-start; }
+.dock--down  { flex-direction: column; }          /* иконка сверху, панель под ней */
+.dock--up    { flex-direction: column-reverse; }  /* иконка снизу, панель над ней */
+.dock--right { flex-direction: row; }             /* иконка слева, панель справа */
+.dock--left  { flex-direction: row-reverse; }     /* иконка справа, панель слева */
+.dock--start  { align-items: flex-start; }        /* край панели совпадает с краем иконки */
+.dock--end    { align-items: flex-end; }
+.dock--center { align-items: center; }
+
+/* Иконка, когда панель открыта: «нажата» — светлое внутреннее кольцо, без scale */
+.orb.is-open {
+  filter: brightness(1.06);
+  box-shadow: var(--shadow-icon), inset 0 0 0 2px rgba(255,255,255,.55), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.orb.is-open:hover { filter: brightness(1.1); }
+
+/* Появление панели рядом с иконкой: сдвиг на 8 px от иконки к своему месту + проявление.
+   Закрытие — обратное, быстрее (--dur-fast), класс .is-closing. Transform-origin — край у иконки. */
+@keyframes cw-dock-down  { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes cw-dock-up    { from { opacity: 0; transform: translateY(8px); }  to { opacity: 1; transform: none; } }
+@keyframes cw-dock-right { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@keyframes cw-dock-left  { from { opacity: 0; transform: translateX(8px); }  to { opacity: 1; transform: none; } }
+.dock--down  > .panel { animation: cw-dock-down  var(--dur-base) var(--ease-out); }
+.dock--up    > .panel { animation: cw-dock-up    var(--dur-base) var(--ease-out); }
+.dock--right > .panel { animation: cw-dock-right var(--dur-base) var(--ease-out); }
+.dock--left  > .panel { animation: cw-dock-left  var(--dur-base) var(--ease-out); }
+.dock > .panel.is-closing { animation-direction: reverse; animation-duration: var(--dur-fast); animation-fill-mode: forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .dock > .panel { animation-name: cw-fade; animation-duration: var(--dur-fast); }
+}
+@keyframes cw-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ==========================================================================
+   26. v1.4: «Открывать панель» — при наведении / по клику; неактивные строки
+   .setting-row.is-disabled — строка, которая не действует в текущем режиме.
+   ========================================================================== */
+.setting-row.is-disabled .setting-row__label { color: var(--text-3); }
+.setting-row.is-disabled .select,
+.setting-row.is-disabled .segmented { opacity: .45; pointer-events: none; }
+
+/* Вариант для приложения: панель — отдельное окно, сторона задана атрибутом data-side
+   (где панель относительно иконки: bottom | top | right | left). Тот же эффект, что у .dock--*.
+   transform-origin — ближайшая к иконке точка панели, чтобы она «вырастала» из иконки. */
+.panel[data-side="bottom"] { transform-origin: 50% 0;    animation: cw-dock-down  var(--dur-base) var(--ease-out); }
+.panel[data-side="top"]    { transform-origin: 50% 100%; animation: cw-dock-up    var(--dur-base) var(--ease-out); }
+.panel[data-side="right"]  { transform-origin: 0 50%;    animation: cw-dock-right var(--dur-base) var(--ease-out); }
+.panel[data-side="left"]   { transform-origin: 100% 50%; animation: cw-dock-left  var(--dur-base) var(--ease-out); }
+.panel[data-side].is-closing { animation-direction: reverse; animation-duration: var(--dur-fast); animation-fill-mode: forwards; }
+@media (prefers-reduced-motion: reduce) { .panel[data-side] { animation-name: cw-fade; animation-duration: var(--dur-fast); } }
+
+/* ==========================================================================
+   27. v2 · D-18: экран первого запуска (.welcome) и звук
+   Карточка сверху вкладки «Статус», один раз. «Понятно» закрывает навсегда.
+   ========================================================================== */
+.welcome {
+  position: relative; display: flex; flex-direction: column; gap: var(--sp-3);
+  padding: var(--sp-4); border-radius: var(--r-md);
+  background: linear-gradient(160deg, var(--c-brand-soft), var(--surface-1) 70%);
+  border: 1px solid rgba(242,169,59,.4);
+}
+.welcome__head { display: flex; align-items: center; gap: var(--sp-3); }
+.welcome__logo { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(120% 120% at 30% 20%, #FFC25A 0%, var(--c-brand) 55%, #E0922A 100%); color: #fff; }
+.welcome__logo svg { width: 22px; height: 22px; }
+.welcome__title { font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-1); line-height: var(--lh-tight); }
+.welcome__sub { font-size: var(--fs-sm); color: var(--text-2); line-height: var(--lh-tight); }
+.welcome__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.welcome__item { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: var(--sp-3); align-items: start; }
+.welcome__item > .icon { width: 18px; height: 18px; color: var(--c-brand); margin-top: 1px; }
+.welcome__item.is-done > .icon { color: var(--c-done); }
+.welcome__item-title { font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-1); }
+.welcome__item-text { font-size: var(--fs-sm); color: var(--text-2); line-height: var(--lh-tight); }
+.welcome__item .btn { margin-top: var(--sp-2); }
+.welcome__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.welcome__once { font-size: var(--fs-xs); color: var(--text-3); }
+.panel--compact .welcome { padding: var(--sp-3); gap: var(--sp-2); }
+.panel--compact .welcome__sub { display: none; }                       /* в компактной — без подзаголовка */
+
+/* Строка настройки с кнопкой справа от переключателя (звук → «Проверить») */
+.setting-row__aside { display: flex; align-items: center; gap: var(--sp-2); }
+.setting-row.is-disabled .switch { opacity: .45; pointer-events: none; }
+.setting-row.is-disabled .btn { opacity: .45; pointer-events: none; }
+.panel--compact .welcome__list { gap: var(--sp-2); }
+.panel--compact .welcome__foot { justify-content: flex-end; }
+.panel--compact .welcome__once { display: none; }
+
+/* ==========================================================================
+   28. v2.2: метка «готово» — тёмный кружок с зелёной обводкой и зелёной галочкой;
+   кольцо состояния и всё остальное рисуется ЗА метками (метки всегда сверху).
+   Заменяет зелёную заливку и тёмный вырез из §23.
+   ========================================================================== */
+.orb { isolation: isolate; }
+.orb::after { z-index: 0; }
+.orb__logo, .orb__badge { z-index: 1; }
+.orb__done, .orb__mute { z-index: 3; }
+.orb__done {
+  background: var(--c-done); color: #fff;                 /* v3.1: сплошной зелёный кружок, белая галочка, без кольца */
+  box-shadow: 0 0 0 2px var(--badge-cutout);             /* вырез под цвет фона */
+}
+.orb__done .icon { stroke-width: 3.2; }
+
+/* ==========================================================================
+   29. v2.3: запасной путь уведомлений (неподписанная сборка macOS)
+   ========================================================================== */
+.setting-row.is-disabled .btn.btn--always { opacity: 1; pointer-events: auto; }   /* «Проверить» работает и в «Не беспокоить» */
+.setting-note {                                    /* подсказка под строкой настройки */
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: 8px 10px; border-radius: var(--r-sm);
+  background: rgba(242,169,59,.10); border: 1px solid rgba(242,169,59,.30);
+  font-size: var(--fs-sm); color: var(--text-2); line-height: var(--lh-tight);
+}
+.setting-note > .icon { color: var(--c-brand); flex: none; }
+.setting-note > span { flex: 1; min-width: 0; }
+.setting-note .btn { flex: none; }
+.pop-menu__item--done .pop-menu__text { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pop-menu__item--done .icon { color: var(--c-done); }
+.setting-note { flex-wrap: wrap; }
+.setting-note > span { flex: 1 1 calc(100% - 28px); }
+.setting-note .btn { margin-left: 24px; }

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.tools/
+*.log
+.DS_Store
+# рабочие и отладочные файлы
+scratch/
+scratchpad/
+*.tmp
+.env
+.env.*

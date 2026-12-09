@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output and local tooling
+app/dist/
+app/.tools/
+
+# Logs, temp and scratch files
+*.log
+*.tmp
+scratch/
+scratchpad/
+
+# Secrets and local env
+.env
+.env.*
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

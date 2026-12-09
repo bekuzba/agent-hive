@@ -1,0 +1,37 @@
+'use strict';
+// Мост renderer ↔ main. contextIsolation включён, в renderer нет Node.
+const { contextBridge, ipcRenderer } = require('electron');
+
+const invoke = (ch, ...a) => ipcRenderer.invoke(ch, ...a);
+const on = (ch) => (cb) => {
+  const fn = (_e, payload) => cb(payload);
+  ipcRenderer.on(ch, fn);
+  return () => ipcRenderer.removeListener(ch, fn);
+};
+
+contextBridge.exposeInMainWorld('widget', {
+  getState: () => invoke('get-state'),
+  onState: on('state'),
+  onMode: on('mode'),
+  onGotoTab: on('goto-tab'),
+  expand: () => invoke('expand'),
+  toggle: () => invoke('toggle'),
+  collapse: () => invoke('collapse'),
+  dragStart: () => invoke('drag-start'),
+  dragEnd: () => invoke('drag-end'),
+  setHold: (v) => invoke('set-hold', !!v),
+  wantFocus: () => invoke('want-focus'),
+  respond: (id, action, opt) => invoke('respond', id, action, opt),
+  focusSession: (sessionId) => invoke('focus-session', sessionId),
+  installHooks: () => invoke('hooks-install'),
+  uninstallHooks: () => invoke('hooks-uninstall'),
+  setPref: (k, v) => invoke('set-pref', k, v),
+  pickFolder: () => invoke('pick-folder'),
+  launch: (opts) => invoke('launch', opts),
+  resetPosition: () => invoke('reset-position'),
+  playSound: () => invoke('play-sound'),
+  openLink: (key) => invoke('open-link', key),
+  setHotkey: (acc) => invoke('set-hotkey', acc),
+  openNotifSettings: () => invoke('open-notif-settings'),
+  quit: () => invoke('quit'),
+});

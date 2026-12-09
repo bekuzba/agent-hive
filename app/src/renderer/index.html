@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+<title>Hive</title>
+<link rel="stylesheet" href="design/tokens.css">
+<link rel="stylesheet" href="design/widget.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="cw">
+<script src="design/sprite.js"></script>
+
+<!-- Свёрнутое состояние: окно иконки 56/64/76 px (S/M/L) -->
+<div id="orb-wrap" class="orb-wrap">
+  <button id="orb" class="orb is-idle" aria-label="Hive">
+    <svg class="orb__logo"><use href="#logo"/></svg>
+    <span class="orb__badge" id="orb-badge" aria-hidden="true"></span>
+    <span class="orb__mute" aria-hidden="true"><svg class="icon"><use href="#i-moon"/></svg></span>
+    <span class="orb__done" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+  </button>
+</div>
+
+<!-- Раскрытое состояние: окно 360×480 -->
+<section id="panel" class="panel" aria-label="Hive" hidden>
+  <nav class="nav" role="tablist">
+    <button class="nav__tab nav__status is-idle" id="tab-status" role="tab" aria-selected="true" data-i18n-attr="title:tab.status;aria-label:tab.status" data-tab="status">
+      <svg class="nav__status-logo"><use href="#logo"/></svg>
+    </button>
+    <button class="nav__tab" id="tab-terminal" role="tab" aria-selected="false" data-i18n-attr="title:tab.terminal;aria-label:tab.terminal" data-tab="terminal">
+      <svg class="icon"><use href="#i-terminal"/></svg>
+    </button>
+    <div class="nav__title" id="nav-title"></div>
+    <div class="nav__tools" role="toolbar">
+      <button class="nav__tab nav__pin" id="pin" aria-pressed="false" data-act="pin">
+        <svg class="icon"><use href="#i-pin"/></svg>
+      </button>
+    </div>
+    <button class="nav__tab" id="tab-settings" role="tab" aria-selected="false" data-i18n-attr="title:tab.settings;aria-label:tab.settings" data-tab="settings">
+      <svg class="icon"><use href="#i-gear"/></svg>
+    </button>
+  </nav>
+
+  <!-- Статус -->
+  <div class="view" id="view-status">
+    <div class="panel__body" id="status-body" aria-live="polite"></div>
+    <footer class="agents-footer" id="agents"></footer>
+  </div>
+
+  <!-- Терминал -->
+  <div class="view" id="view-terminal" hidden>
+    <div class="panel__body">
+      <div class="section-label" data-i18n="section.workdir"></div>
+      <div class="folder-picker" role="radiogroup" data-i18n-attr="aria-label:section.workdir" id="folders"></div>
+    </div>
+    <div class="composer" id="composer">
+      <ul class="env-menu" role="menu" data-i18n-attr="aria-label:term.menuTitle" id="env-menu" hidden></ul>
+      <div class="inline-error composer__error" id="composer-error" hidden></div>
+      <div class="composer__target" id="composer-target"></div>
+      <div class="composer__box">
+        <button class="composer__env" id="env-btn" aria-haspopup="menu" aria-expanded="false">
+          <svg class="icon"><use href="#i-terminal"/></svg>
+          <svg class="icon icon--xs"><use href="#i-chevron-down"/></svg>
+        </button>
+        <textarea class="composer__input" id="prompt" rows="1" data-i18n-attr="placeholder:term.placeholder;aria-label:term.placeholder"></textarea>
+        <button class="composer__send" id="send" data-i18n-attr="aria-label:term.launch;title:term.launch" disabled>
+          <svg class="icon"><use href="#i-arrow-up"/></svg>
+        </button>
+      </div>
+      <div class="composer__hint"><span class="kbd">Enter</span> <span data-i18n="term.hintEnter"></span> · <span class="kbd">Shift</span>+<span class="kbd">Enter</span> <span data-i18n="term.hintNewline"></span></div>
+    </div>
+  </div>
+
+  <!-- Настройки -->
+  <div class="view" id="view-settings" hidden>
+    <div class="panel__body" id="settings-body"></div>
+  </div>
+</section>
+
+<script src="design/i18n.js"></script>
+<script src="i18n.js"></script>
+<script src="hotkeys.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

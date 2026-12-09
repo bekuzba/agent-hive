@@ -1,0 +1,190 @@
+'use strict';
+// Windows: терминалы, дерево процессов, активация окна сессии.
+// Только штатные средства (PowerShell, CIM, user32 через Add-Type) — без нативных модулей.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+const { run, ancestors, psQuote, flattenPrompt } = require('./common');
+
+const TERMINALS = [
+  { id: 'wt', name: 'Windows Terminal' },
+  { id: 'powershell', name: 'PowerShell' },
+  { id: 'cmd', name: 'cmd' },
+];
+
+function wtPath() {
+  const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+  const p = path.join(local, 'Microsoft', 'WindowsApps', 'wt.exe');
+  return fs.existsSync(p) ? p : null;
+}
+
+function systemExe(name) {
+  const root = process.env.SystemRoot || 'C:\\Windows';
+  const candidates = name === 'powershell.exe'
+    ? [path.join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')]
+    : [path.join(root, 'System32', name)];
+  return candidates.find((p) => fs.existsSync(p)) || name;
+}
+
+async function detectTerminals() {
+  const out = [];
+  if (wtPath()) out.push(TERMINALS[0]);
+  out.push(TERMINALS[1], TERMINALS[2]); // PowerShell и cmd есть в любой Windows 10+
+  return out;
+}
+
+function tempDir() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-widget-'));
+  setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} }, 120000).unref();
+  return dir;
+}
+
+// PowerShell-скрипт: & claude '<текст>' в нужной папке; окно остаётся открытым (-NoExit).
+function psScript(cwd, prompt) {
+  const p = flattenPrompt(prompt);
+  return [
+    `Set-Location -LiteralPath ${psQuote(cwd)}`,
+    p ? `& claude ${psQuote(p)}` : '& claude',
+    '',
+  ].join('\r\n');
+}
+
+// cmd: двойные кавычки внутри аргумента нельзя надёжно экранировать — заменяем на ',
+// % удваиваем (в .bat-файле), спецсимволы внутри кавычек безопасны.
+function cmdScript(cwd, prompt) {
+  const p = flattenPrompt(prompt).replace(/"/g, "'").replace(/%/g, '%%');
+  return [
+    '@echo off',
+    'chcp 65001 >nul',
+    `cd /d "${String(cwd).replace(/%/g, '%%')}"`,
+    p ? `claude "${p}"` : 'claude',
+    '',
+  ].join('\r\n');
+}
+
+function spawnDetached(file, args, cwd) {
+  return new Promise((resolve, reject) => {
+    // detached на Windows = новое консольное окно для консольных программ.
+    const child = spawn(file, args, { cwd, detached: true, stdio: 'ignore', windowsHide: false });
+    child.once('error', reject);
+    child.once('spawn', () => { child.unref(); resolve(); });
+  });
+}
+
+async function launchTerminal(id, cwd, prompt) {
+  if (!fs.existsSync(cwd)) throw new Error(`[folder] folder not found: ${cwd}`);
+  const dir = tempDir();
+  const ps1 = path.join(dir, 'claude.ps1');
+  // BOM — чтобы Windows PowerShell 5.1 прочитал кириллицу как UTF-8.
+  fs.writeFileSync(ps1, '\uFEFF' + psScript(cwd, prompt), 'utf8');
+  const psArgs = ['-NoLogo', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', ps1];
+  switch (id) {
+    case 'wt': {
+      const wt = wtPath();
+      if (!wt) throw new Error('[terminal:Windows Terminal] not installed');
+      await spawnDetached(wt, ['-d', cwd, systemExe('powershell.exe'), ...psArgs], cwd);
+      return { terminal: 'wt' };
+    }
+    case 'cmd': {
+      const bat = path.join(dir, 'claude.bat');
+      fs.writeFileSync(bat, cmdScript(cwd, prompt), 'utf8');
+      await spawnDetached(systemExe('cmd.exe'), ['/k', bat], cwd);
+      return { terminal: 'cmd' };
+    }
+    case 'powershell':
+    default:
+      await spawnDetached(systemExe('powershell.exe'), psArgs, cwd);
+      return { terminal: 'powershell' };
+  }
+}
+
+// ---------- PowerShell helpers ----------
+
+function encodePs(script) {
+  return Buffer.from(script, 'utf16le').toString('base64');
+}
+
+function powershell(script, timeout = 10000) {
+  return run(systemExe('powershell.exe'), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encodePs(script)], { timeout });
+}
+
+async function processTable() {
+  const r = await powershell('Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId)`t$($_.ParentProcessId)`t$($_.Name)" }');
+  const table = new Map();
+  for (const line of r.stdout.split(/\r?\n/)) {
+    const [pid, ppid, name] = line.split('\t');
+    if (pid && /^\d+$/.test(pid)) table.set(Number(pid), { pid: Number(pid), ppid: Number(ppid), name: (name || '').trim() });
+  }
+  return table;
+}
+
+const HOST_LABELS = [
+  [/^WindowsTerminal\.exe$/i, 'Windows Terminal', 'terminal'], [/^Code\.exe$/i, 'VS Code', 'vscode'],
+  [/^Cursor\.exe$/i, 'Cursor', 'vscode'], [/^Windsurf\.exe$/i, 'Windsurf', 'vscode'],
+  [/^(pwsh|powershell)\.exe$/i, 'PowerShell', 'terminal'], [/^cmd\.exe$/i, 'cmd', 'terminal'],
+  [/^(idea64|pycharm64|webstorm64|goland64)\.exe$/i, 'JetBrains', 'ide'],
+];
+
+async function hostApp(pid, table) {
+  const t = table || await processTable();
+  const chain = ancestors(t, pid).slice(1);
+  // Сначала ищем «главные» хосты (IDE, Windows Terminal), затем оболочки.
+  for (const [re, label, kind] of HOST_LABELS.slice(0, 4)) if (chain.some((p) => re.test(p.name))) return { label, kind };
+  for (const p of chain) for (const [re, label, kind] of HOST_LABELS) if (re.test(p.name)) return { label, kind };
+  return null;
+}
+
+// Поднимаемся от pid по родителям до процесса с видимым главным окном и выводим его вперёд.
+// SetForegroundWindow ограничен политикой фокуса Windows — используем приём с Alt,
+// AppActivate и, в крайнем случае, мигание кнопки в панели задач.
+function activateScript(pid) {
+  return `
+$ErrorActionPreference = 'SilentlyContinue'
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class CwUser32 {
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int n);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool FlashWindow(IntPtr h, bool i);
+}
+"@
+$cur = ${Number(pid)}
+$h = [IntPtr]::Zero
+for ($i = 0; $i -lt 32 -and $cur; $i++) {
+  $p = Get-Process -Id $cur -ErrorAction SilentlyContinue
+  if ($p -and $p.MainWindowHandle -ne [IntPtr]::Zero) { $h = $p.MainWindowHandle; break }
+  $ci = Get-CimInstance Win32_Process -Filter "ProcessId=$cur"
+  if (-not $ci) { break }
+  $cur = $ci.ParentProcessId
+}
+if ($h -eq [IntPtr]::Zero) { Write-Output 'NOWINDOW'; exit 2 }
+if ([CwUser32]::IsIconic($h)) { [void][CwUser32]::ShowWindowAsync($h, 9) } else { [void][CwUser32]::ShowWindowAsync($h, 5) }
+[CwUser32]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
+[CwUser32]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+$ok = [CwUser32]::SetForegroundWindow($h)
+if (-not $ok) { try { (New-Object -ComObject WScript.Shell).AppActivate([int]$cur) | Out-Null } catch {} ; [void][CwUser32]::FlashWindow($h, $true) }
+Write-Output "OK $cur"
+`;
+}
+
+async function activateSession(pid) {
+  const r = await powershell(activateScript(pid), 15000);
+  if (/NOWINDOW/.test(r.stdout)) throw new Error('[session] session window not found');
+  if (!/OK/.test(r.stdout)) throw new Error(r.stderr.trim() || 'could not activate window');
+  return { ok: true };
+}
+
+module.exports = {
+  TERMINALS, detectTerminals, launchTerminal, psScript, cmdScript, activateScript,
+  processTable, hostApp, activateSession, encodePs,
+};
+
+async function findClaude() {
+  const r = await run(systemExe('where.exe'), ['claude'], { timeout: 6000 });
+  return r.ok ? r.stdout.split(/\r?\n/)[0].trim() || null : null;
+}
+module.exports.findClaude = findClaude;

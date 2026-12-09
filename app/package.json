@@ -1,0 +1,58 @@
+{
+  "name": "agent-hive",
+  "productName": "Hive",
+  "version": "0.2.0",
+  "description": "Desktop companion for Claude Code (unofficial)",
+  "main": "src/main/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "postinstall": "node node_modules/electron/install.js",
+    "sync-design": "node scripts/sync-design.js",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.agenthive.hive",
+    "productName": "Hive",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.developer-tools",
+      "extendInfo": {
+        "LSUIElement": true
+      },
+      "icon": "build/icon.icns",
+      "artifactName": "Hive-${version}.${ext}"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Hive-Setup-${version}.${ext}"
+    },
+    "linux": {
+      "icon": "build/icon.png"
+    }
+  },
+  "private": true
+}
