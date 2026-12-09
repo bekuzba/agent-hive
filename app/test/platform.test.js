@@ -207,3 +207,12 @@ test('install: sh-скрипт реально проходит (поддельн
   assert.match(out, /Press Enter/);
   assert.ok(fs.existsSync(path.join(dir, 'ran.txt')));
 });
+
+test('Windows: PATH из реестра разбирается с раскрытием %VAR%, claude ищется в этих папках', () => {
+  const out = '\r\nHKEY_CURRENT_USER\\Environment\r\n    Path    REG_EXPAND_SZ    %USERPROFILE%\\.local\\bin;C:\\Tools;"D:\\My Bin"\r\n';
+  const dirs = win32.parseRegPath(out, { USERPROFILE: 'C:\\Users\\me' });
+  assert.deepEqual(dirs, ['C:\\Users\\me\\.local\\bin', 'C:\\Tools', 'D:\\My Bin']);
+  assert.deepEqual(win32.parseRegPath('no path here'), []);
+  const hit = win32.claudeInDirs(dirs, (f) => f === path.join('C:\\Tools', 'claude.cmd'));
+  assert.equal(hit, path.join('C:\\Tools', 'claude.cmd'));
+});

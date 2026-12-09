@@ -188,6 +188,7 @@ function registerHotkey(acc) {
 }
 
 function expand(reason = 'hover') {
+  if (claudeFound === false) refreshClaude();   // пользователь мог установить Claude Code, пока Hive работал
   if (!win || !pwin || expanded) return;
   expanded = true;
   openedByKey = reason === 'hotkey';

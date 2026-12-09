@@ -235,10 +235,39 @@ function claudeCandidates() {
   ];
 }
 
+// Свежий PATH из реестра: процесс Hive получил свой PATH при запуске и не видит установок после него.
+function parseRegPath(out, env = process.env) {
+  const m = /^\s*Path\s+REG_(?:EXPAND_)?SZ\s+(.*)$/im.exec(String(out || ''));
+  if (!m) return [];
+  const expanded = m[1].trim().replace(/%([^%]+)%/g, (all, k) => {
+    const key = Object.keys(env).find((x) => x.toLowerCase() === k.toLowerCase());
+    return key ? env[key] : all;
+  });
+  return expanded.split(';').map((x) => x.trim().replace(/^"|"$/g, '')).filter(Boolean);
+}
+
+async function registryPathDirs() {
+  const keys = ['HKCU\\Environment', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment'];
+  const dirs = [];
+  for (const k of keys) {
+    const r = await run(systemExe('reg.exe'), ['query', k, '/v', 'Path'], { timeout: 3000 });
+    if (r.ok) dirs.push(...parseRegPath(r.stdout));
+  }
+  return dirs;
+}
+
+function claudeInDirs(dirs, fileExists) {
+  const names = ['claude.exe', 'claude.cmd', 'claude.bat'];
+  return firstExisting(dirs.flatMap((d) => names.map((n) => path.join(d, n))), fileExists);
+}
+
+// Проверяется заново при каждом запуске и по «Проверить снова», кэша нет.
 async function findClaude() {
   const known = firstExisting(claudeCandidates());
   if (known) return known;
-  const r = await run(systemExe('where.exe'), ['claude'], { timeout: 6000 });
+  const fresh = claudeInDirs(await registryPathDirs().catch(() => []));
+  if (fresh) return fresh;
+  const r = await run(systemExe('where.exe'), ['claude'], { timeout: 3000 });
   if (!r.ok) return null;
   const lines = r.stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   // .exe/.cmd/.bat предпочтительнее: where может вернуть и «голый» shell-скрипт npm без расширения.
@@ -246,3 +275,5 @@ async function findClaude() {
 }
 module.exports.findClaude = findClaude;
 module.exports.claudeCandidates = claudeCandidates;
+module.exports.parseRegPath = parseRegPath;
+module.exports.claudeInDirs = claudeInDirs;
