@@ -22,7 +22,7 @@
   <img src="docs/screenshots/agents.png" alt="Список агентов" width="360">
 </p>
 
-**Платформы:** macOS и Windows. Linux — в версии 0.3.0 (AppImage и .deb, см. [Установка](#linux-с-версии-030)).
+**Платформы:** macOS и Windows. Linux (AppImage и .deb, см. [Установка](#linux-с-версии-030)).
 
 ## Что это
 

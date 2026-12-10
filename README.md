@@ -21,7 +21,7 @@ English · [Русский](README.ru.md)
   <img src="docs/screenshots/agents.png" alt="Agents list" width="360">
 </p>
 
-**Platforms:** macOS and Windows. Linux — arrives in 0.3.0 (AppImage and .deb, see [Install](#linux-from-030)).
+**Platforms:** macOS (x64 dmg), Windows (exe) and Linux (AppImage, .deb — see [Install](#linux-from-030)).
 
 ## What it is
 
@@ -30,6 +30,7 @@ If you run Claude Code in several terminals, you keep alt-tabbing to check "is i
 - **Icon** with a status ring — idle, working, waiting for your answer, or done — and the number of active sessions inside it.
 - **Panel** (hover or click the icon) with every session, what tool it is using right now, its sub-agents, and a short history of the latest actions.
 - **Permission questions** appear as cards: **Yes**, **No**, or **Open terminal** — answer without leaving what you are doing.
+- **Team tab** to build a team of Claude Code agents and skills (19 ready-made templates) and choose a work mode — Hive writes real `.claude/agents`, `.claude/skills` and a block in `CLAUDE.md`.
 - **Terminal tab** to start `claude "…"` in a chosen folder with your terminal of choice.
 
 Hive talks to Claude Code through its official [hooks](https://docs.claude.com/en/docs/claude-code/hooks). It does not read your conversations, does not need an API key and works with the Claude Code you already have.
@@ -131,12 +132,12 @@ Installers are **not code-signed** (no paid Apple/Microsoft certificate yet), so
 
 ```bash
 # macOS / Linux
-shasum -a 256 Hive-0.3.0.dmg
+shasum -a 256 Hive-0.4.0.dmg
 ```
 
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\Hive-Setup-0.3.0.exe -Algorithm SHA256
+Get-FileHash .\Hive-Setup-0.4.0.exe -Algorithm SHA256
 ```
 
 The hash must match the line for that file in `SHA256SUMS.txt`. Download installers only from this repository’s **Releases** page. Releases are built by GitHub Actions from the tagged source ([workflow](.github/workflows/release.yml)).
