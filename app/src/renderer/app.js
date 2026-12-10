@@ -1,5 +1,5 @@
 'use strict';
-/* global widget, cwI18n */
+/* global widget, cwI18n, renderTeam, initTeam */
 // Renderer: рисует иконку и панель по состоянию из main-процесса.
 // Разметка и классы — из design/mockup.html, поведение — design/SPEC.md, строки — design/i18n.
 //
@@ -182,13 +182,14 @@ function renderNav() {
   const o = overall();
   const st = $('tab-status');
   setStateClass(st, o.state);
-  for (const tb of ['status', 'terminal', 'settings']) $(`tab-${tb}`).setAttribute('aria-selected', String(ui.tab === tb));
+  for (const tb of ['status', 'terminal', 'team', 'settings']) $(`tab-${tb}`).setAttribute('aria-selected', String(ui.tab === tb));
   const gear = $('tab-settings'), gearOn = ui.tab === 'settings';
   gear.setAttribute('aria-pressed', String(gearOn));
   const gearLabel = t(gearOn ? 'tab.settingsClose' : 'tab.settings');
   gear.title = gearLabel; gear.setAttribute('aria-label', gearLabel);
   let title;
   if (ui.tab === 'terminal') title = `<b>${esc(t('title.newSession'))}</b>`;
+  else if (ui.tab === 'team') title = `<b>${esc(t('team.title'))}</b>`;
   else if (ui.tab === 'settings') title = `<b>${esc(t('tab.settings'))}</b>`;
   else if (!S.sessions.length && !o.questions) title = esc(t('summary.none'));
   else {
@@ -202,7 +203,7 @@ function renderNav() {
     title = `<b>${esc(first)}</b>${second ? ` · ${esc(second)}` : ''}`;
   }
   setHTML($('nav-title'), title);
-  for (const v of ['status', 'terminal', 'settings']) $(`view-${v}`).hidden = ui.tab !== v;
+  for (const v of ['status', 'terminal', 'team', 'settings']) $(`view-${v}`).hidden = ui.tab !== v;
   const pin = $('pin');
   const pinned = !!S.prefs.pinned;
   pin.setAttribute('aria-pressed', String(pinned));
@@ -657,7 +658,7 @@ function autosize() {
 
 function updateHold() {
   if (ROLE !== 'panel') return;
-  widget.setHold(!!$('prompt').value.trim() || ui.menuOpen || ui.launching || !!ui.allowMenu);
+  widget.setHold(!!$('prompt').value.trim() || !!(ui.team && ui.tab === 'team' && ui.team.dirty) || ui.menuOpen || ui.launching || !!ui.allowMenu);
 }
 
 async function installClaude() {
@@ -896,6 +897,7 @@ function render() {
   renderNav();
   if (ui.tab === 'status') renderStatus();
   else if (ui.tab === 'terminal') renderTerminal();
+  else if (ui.tab === 'team') renderTeam();
   else renderSettings();
   focusYesIfKbd();
 }
@@ -1186,6 +1188,7 @@ function init() {
   document.addEventListener('mousedown', (e) => {
     if (e.target.closest('textarea, input, select')) widget.wantFocus();
   });
+  initTeam();
   const prompt = $('prompt');
   prompt.addEventListener('input', () => { autosize(); updateHold(); ui.launchError = null; renderTerminal(); });
   document.addEventListener('change', (e) => {
@@ -1198,7 +1201,7 @@ function init() {
     }
   });
   widget.onMode(applyMode);
-  widget.onGotoTab((tab) => { if (ROLE === 'panel' && ['status', 'terminal', 'settings'].includes(tab)) setTab(tab); });
+  widget.onGotoTab((tab) => { if (ROLE === 'panel' && ['status', 'terminal', 'team', 'settings'].includes(tab)) setTab(tab); });
   const onState = (s) => { S = s; if (s.claude && s.claude.installed) { ui.installing = false; ui.installError = null; } trackQuestions(); render(); };
   widget.onState(onState);
   widget.getState().then(onState);

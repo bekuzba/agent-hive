@@ -4,6 +4,9 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+- **Team tab** — build a team of Claude Code agents without editing files by hand. Add agents (name, when to use, model, tools, instructions), create skills and attach them to agents, pick a work mode (Solo, Orchestrator, Pipeline, Build + review) and a recommended main model. Hive writes real Claude Code files: `.claude/agents/*.md`, `.claude/skills/*/SKILL.md` and a managed block in `CLAUDE.md`, for one project or for all projects. Ready-made templates: manager, designer, developer, tester, reviewer. Files not created by Hive are never overwritten or deleted, and `settings.json` is not touched. The provider layer is ready for other CLIs (Codex, Gemini CLI) later.
+
 ## [0.3.0] — 2026-12-09
 
 **Linux support is new** (AppImage and .deb). Auto-update starts working from this version. **After updating, press «Подключить» (Connect) once in Settings** so the hooks are refreshed.
