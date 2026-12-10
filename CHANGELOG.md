@@ -4,6 +4,9 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+- The panel can be resized by dragging its edges or corners with the mouse (Windows, macOS, Linux). The size is remembered; picking a preset size in Settings resets it.
+
 ## [0.3.0] — 2026-12-09
 
 **Linux support is new** (AppImage and .deb). Auto-update starts working from this version. **After updating, press «Подключить» (Connect) once in Settings** so the hooks are refreshed.

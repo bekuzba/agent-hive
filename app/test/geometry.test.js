@@ -205,3 +205,33 @@ test('prefs v2: dnd/hideUntil/notifyDone/soundOnQuestion/welcomeSeen — зна�
   fs.writeFileSync(p.prefs, JSON.stringify({ hideUntil: -1 }));
   assert.equal(config.loadPrefs(p).hideUntil, -1);
 });
+
+test('resizeBounds: противоположный край неподвижен, есть минимум и потолок workArea', () => {
+  const { resizeBounds, clampPanelSize, PANEL_MIN } = require('../src/main/geometry');
+  const start = { x: 100, y: 100, width: 360, height: 480 };
+  assert.deepEqual(resizeBounds(start, 'e', 40, 0, WA), { x: 100, y: 100, width: 400, height: 480 });
+  assert.deepEqual(resizeBounds(start, 'w', -40, 0, WA), { x: 60, y: 100, width: 400, height: 480 });
+  assert.deepEqual(resizeBounds(start, 'n', 0, -20, WA), { x: 100, y: 80, width: 360, height: 500 });
+  assert.deepEqual(resizeBounds(start, 'se', 10, 20, WA), { x: 100, y: 100, width: 370, height: 500 });
+  const nw = resizeBounds(start, 'nw', -10, -10, WA);
+  assert.deepEqual(nw, { x: 90, y: 90, width: 370, height: 490 });
+  // минимум: правый/нижний край остаётся на месте
+  const small = resizeBounds(start, 'nw', 1000, 1000, WA);
+  assert.equal(small.width, PANEL_MIN.width); assert.equal(small.height, PANEL_MIN.height);
+  assert.equal(small.x + small.width, 460); assert.equal(small.y + small.height, 580);
+  // потолок
+  const big = resizeBounds(start, 'se', 99999, 99999, WA);
+  assert.equal(big.width, WA.width); assert.equal(big.height, WA.height);
+  assert.equal(clampPanelSize(null, WA), null);
+  assert.deepEqual(clampPanelSize({ width: 10, height: 99999 }, WA), { width: PANEL_MIN.width, height: WA.height });
+});
+
+test('prefs.panelCustom: проверяется при загрузке, мусор сбрасывается', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hive-pc-'));
+  const p = paths(tmp);
+  fs.mkdirSync(path.dirname(p.prefs), { recursive: true });
+  fs.writeFileSync(p.prefs, JSON.stringify({ panelCustom: { width: 100, height: 500.4 } }));
+  assert.deepEqual(config.loadPrefs(p).panelCustom, { width: 300, height: 500 });
+  fs.writeFileSync(p.prefs, JSON.stringify({ panelCustom: 'x' }));
+  assert.equal(config.loadPrefs(p).panelCustom, null);
+});

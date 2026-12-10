@@ -18,7 +18,7 @@ const updaterMod = require('./updater');
 const { overallState, untilTomorrow, iconHidden } = require('./overall');
 const cwI18n = require('../renderer/i18n');
 const I18N = require('./i18n-data.json');
-const { computePanelBounds, zoneContains, iconSize, panelSize, resizeKeepingCenter } = require('./geometry');
+const { computePanelBounds, zoneContains, iconSize, panelSize, resizeKeepingCenter, resizeBounds, clampPanelSize } = require('./geometry');
 
 const IS_MAC = process.platform === 'darwin';
 const IS_WIN = process.platform === 'win32';
@@ -55,6 +55,7 @@ let outsideSince = 0;
 let hold = false;            // renderer просит не сворачиваться (текст в поле, меню, диалог)
 let autoOpened = false;      // раскрыли сами из-за вопроса, мышь ещё не заходила
 let mouseEntered = false;
+let resizing = null;         // { edge, startCursor, startBounds, timer }
 let drag = null;             // { startCursor, startPos, moved }
 let modalOpen = false;
 
@@ -139,7 +140,7 @@ function createWindow() {
   pwin.on('closed', () => { pwin = null; });
   // «По клику»: потеря фокуса панелью (клик вне неё) закрывает. Клик по иконке обрабатывает dragEnd.
   pwin.on('blur', () => setTimeout(() => {
-    if (!expanded || prefs.openMode !== 'click' || prefs.pinned || hold || modalOpen || drag) return;
+    if (!expanded || prefs.openMode !== 'click' || prefs.pinned || hold || modalOpen || drag || resizing) return;
     if (pwin && pwin.isFocused()) return;
     if (zoneContains(screen.getCursorScreenPoint(), orbBounds(), orbDiameter(), null)) return;
     collapse();
@@ -168,7 +169,8 @@ function computePanel() {
   const a = anchor();
   const ob = a.bounds;
   const d = screen.getDisplayNearestPoint({ x: Math.round(ob.x + ob.width / 2), y: Math.round(ob.y + ob.height / 2) });
-  return computePanelBounds(ob, d.workArea, a.diameter, panelSize(prefs.panelSize));
+  const size = clampPanelSize(prefs.panelCustom, d.workArea) || panelSize(prefs.panelSize);
+  return computePanelBounds(ob, d.workArea, a.diameter, size);
 }
 
 // Подвинуть окно панели за иконкой (перетаскивание, смена размера). mode=true — сообщить renderer'у
@@ -221,6 +223,7 @@ function collapse() {
   expanded = false;
   autoOpened = false;
   hold = false;
+  resizeEnd();
   hoverSince = 0;
   send('mode', { expanded: false });
   state.setPanelOpen(false);
@@ -265,10 +268,42 @@ function pollMouse() {
     return;
   }
   if (inside) { outsideSince = 0; mouseEntered = true; autoOpened = false; return; }
-  if (prefs.pinned || hold || modalOpen) { outsideSince = 0; return; }
+  if (prefs.pinned || hold || modalOpen || resizing) { outsideSince = 0; return; }
   if (autoOpened && !mouseEntered) return; // раскрылись сами — ждём, пока пользователь посмотрит
   if (!outsideSince) outsideSince = now;
   else if (now - outsideSince >= prefs.collapseDelayMs) { outsideSince = 0; collapse(); }
+}
+
+// Изменение размера панели мышью (края и углы рисует renderer). Курсор ведёт main — как при перетаскивании
+// иконки: прозрачное окно без рамки нативно не растягивается на Windows.
+const RESIZE_EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+function resizeStart(edge) {
+  if (!pwin || !expanded || !panelBounds || !RESIZE_EDGES.includes(edge)) return false;
+  resizeEnd();
+  const startBounds = { ...panelBounds };
+  const d = screen.getDisplayNearestPoint({ x: startBounds.x + 1, y: startBounds.y + 1 });
+  resizing = { edge, startCursor: screen.getCursorScreenPoint(), startBounds, workArea: d.workArea, timer: null };
+  resizing.timer = setInterval(() => {
+    if (!resizing || !pwin) return;
+    const c = screen.getCursorScreenPoint();
+    const b = resizeBounds(resizing.startBounds, resizing.edge, c.x - resizing.startCursor.x, c.y - resizing.startCursor.y, resizing.workArea);
+    panelBounds = b;
+    pwin.setBounds(b);
+  }, 16);
+  return true;
+}
+
+function resizeEnd() {
+  if (!resizing) return false;
+  clearInterval(resizing.timer);
+  resizing = null;
+  if (panelBounds) {
+    prefs.panelCustom = { width: panelBounds.width, height: panelBounds.height };
+    savePrefs();
+    pushState();
+  }
+  outsideSince = 0;
+  return true;
 }
 
 // Перетаскивание иконки (в том числе при открытой панели — она едет следом): renderer сообщает
@@ -435,6 +470,7 @@ function buildState() {
       expandDelayMs: prefs.expandDelayMs,
       iconSize: prefs.iconSize,
       panelSize: prefs.panelSize,
+      panelCustom: prefs.panelCustom,
       openMode: prefs.openMode,
       dnd: prefs.dnd,
       notifyDone: prefs.notifyDone,
@@ -580,6 +616,8 @@ function registerIpc() {
   handle('collapse', () => collapse());
   handle('drag-start', () => dragStart());
   handle('drag-end', () => dragEnd());
+  handle('resize-start', (edge) => resizeStart(edge));
+  handle('resize-end', () => resizeEnd());
   handle('set-hold', (v) => { hold = !!v; });
   handle('want-focus', () => {
     const w = senderWin || pwin;
@@ -669,6 +707,7 @@ function registerIpc() {
       case 'panelSize':
         if (!config.PANEL_SIZES.includes(value)) return false;
         prefs.panelSize = value;
+        prefs.panelCustom = null;   // выбран готовый размер — свой сбрасывается
         positionPanel(true, false);
         break;
       case 'defaultTerminal': if (terminals.some((t) => t.id === value)) prefs.defaultTerminal = value; break;
