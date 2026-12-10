@@ -4,6 +4,7 @@
 const path = require('path');
 const { EventEmitter } = require('events');
 const { skipAssignments, cleanPrompt } = require('./textutil');
+const { cleanReply } = require('./transcript');
 
 const AGENT_TOOLS = new Set(['Task', 'Agent']);
 const QUESTION_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode']);
@@ -77,6 +78,7 @@ class WidgetState extends EventEmitter {
     this.workStart = new Map();   // sessionId -> когда началась текущая работа (для «Claude закончил, N мин»)
     this.lastPrompt = new Map();  // sessionId -> последний prompt из UserPromptSubmit
     this.stats = { events: 0, permissions: 0, lastEventAt: 0, lastEvent: null, byName: {} };  // диагностика: доходят ли хуки
+    this.replies = new Map();     // sessionId -> { text, at } — последний ответ Claude (до следующего запроса)
     this.actions = new Map();     // sessionId -> [{ id, tool, detail, startedAt, endedAt, ok }] — последние ACTIONS_KEPT
   }
 
@@ -129,7 +131,13 @@ class WidgetState extends EventEmitter {
     for (const f of list) {
       const p = prevStatus.get(f.pid);
       if (!p || p.sessionId !== f.sessionId) continue;
-      if (p.status === 'busy' && f.status === 'idle') this._finished(f.sessionId);
+      if (p.status === 'busy' && f.status === 'idle') {
+        this._finished(f.sessionId);
+        // Прервали (Esc) — Stop не приходит; не оставляем «занято», инструмент и вопросы-уведомления висеть.
+        const h = this.hook.get(f.sessionId);
+        if (h) { h.busy = false; h.tool = null; }
+        this._clearInfoQuestions(f.sessionId);
+      }
       if (f.status === 'busy') { this._unfinish(f.sessionId); this._markWork(f.sessionId); }
     }
     const prev = JSON.stringify(this.files);
@@ -152,7 +160,7 @@ class WidgetState extends EventEmitter {
   _dropSession(sid) {
     this.hook.delete(sid);
     this.workStart.delete(sid);
-    this.done.delete(sid); this.seenDone.delete(sid); this.lastPrompt.delete(sid); this.actions.delete(sid);
+    this.done.delete(sid); this.seenDone.delete(sid); this.lastPrompt.delete(sid); this.actions.delete(sid); this.replies.delete(sid);
     for (const [id, a] of this.agents) if (a.sessionId === sid) this.agents.delete(id);
     for (const [id, q] of this.questions) if (q.sessionId === sid && q.kind !== 'permission') this.questions.delete(id);
   }
@@ -209,6 +217,7 @@ class WidgetState extends EventEmitter {
         h.busy = true; h.tool = null;
         this.workStart.set(sid, Date.now());
         this._unfinish(sid);
+        this.replies.delete(sid);
         if (typeof ev.prompt === 'string') {
           const p = cleanPrompt(ev.prompt);
           // служебная обёртка без текста — оставляем прежний настоящий запрос
@@ -264,6 +273,8 @@ class WidgetState extends EventEmitter {
         break;
       }
       case 'Stop':
+        if (typeof ev.last_assistant_message === 'string') this.setReply(sid, ev.last_assistant_message);
+        else if (typeof ev.transcript_path === 'string' && ev.transcript_path) this.emit('reply-needed', { sessionId: sid, transcriptPath: ev.transcript_path });
         if (h.busy && !this.done.has(sid)) this._finished(sid);
         h.busy = false; h.tool = null;
         this._clearInfoQuestions(sid);
@@ -297,6 +308,17 @@ class WidgetState extends EventEmitter {
         return;
     }
     this._changed();
+  }
+
+  // Ответ Claude на последний запрос (из хука Stop или из транскрипта).
+  setReply(sid, text) {
+    const t = cleanReply(text);
+    if (!sid || !t || !this.hook.has(sid)) return false;
+    const prev = this.replies.get(sid);
+    if (prev && prev.text === t) return false;
+    this.replies.set(sid, { text: t, at: Date.now() });
+    this._changed();
+    return true;
   }
 
   // Запрос разрешения (POST /permission).
@@ -377,6 +399,8 @@ class WidgetState extends EventEmitter {
       startedAt: (f && f.startedAt) || (h && h.startedAt) || null,
       ...promptFields('prompt', sid ? this.lastPrompt.get(sid) : null),
       actions: sid ? this.recentActions(sid) : [],
+      reply: sid && !busy && this.replies.has(sid) ? this.replies.get(sid).text : '',
+      replyAt: sid && !busy && this.replies.has(sid) ? this.replies.get(sid).at : null,
     };
   }
 

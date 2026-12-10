@@ -7,7 +7,8 @@ const { paths } = require('./paths');
 const config = require('./config');
 const hooks = require('./hooks-installer');
 const { HookServer } = require('./server');
-const { readSessions } = require('./sessions');
+const { readSessionsAsync } = require('./sessions');
+const { readLastReply } = require('./transcript');
 const { WidgetState } = require('./state');
 const platform = require('./platform');
 const trayMod = require('./tray');
@@ -37,6 +38,47 @@ const P = paths();
 let prefs = config.loadPrefs(P);
 let cfg = config.loadConfig(P);
 const state = new WidgetState();
+
+// ---------- устойчивость ----------
+// Необработанная ошибка в main не должна ни показывать модальный диалог Electron (окна «замирают» до его закрытия),
+// ни валить приложение: пишем в crash.log и работаем дальше.
+function logCrash(kind, err) {
+  try {
+    fs.mkdirSync(P.widget, { recursive: true });
+    const line = `${new Date().toISOString()} ${kind}: ${err && err.stack ? err.stack : String(err)}\n`;
+    fs.appendFileSync(path.join(P.widget, 'crash.log'), line.slice(0, 4000));
+  } catch {}
+}
+process.on('uncaughtException', (e) => logCrash('uncaughtException', e));
+process.on('unhandledRejection', (e) => logCrash('unhandledRejection', e));
+
+// Если страница окна зависла или упала — перезагружаем её, а не оставляем мёртвое окно до перезапуска Hive.
+function watchRenderer(w, role) {
+  let timer = null;
+  const reload = (why) => {
+    if (!w || w.isDestroyed()) return;
+    logCrash('renderer-recover', `${role}: ${why}`);
+    try { w.webContents.reload(); } catch {}
+    w.webContents.once('did-finish-load', () => {
+      pushState();
+      if (role === 'panel' && expanded) positionPanel(true, false);
+      else if (role === 'orb' && expanded) send('mode', { expanded: true });
+    });
+  };
+  w.webContents.on('render-process-gone', (_e, d) => { if (d && d.reason !== 'clean-exit') reload(`gone: ${d.reason}`); });
+  w.on('unresponsive', () => { if (!timer) timer = setTimeout(() => { timer = null; reload('unresponsive'); }, 8000); });
+  w.on('responsive', () => { if (timer) { clearTimeout(timer); timer = null; } });
+}
+
+// Монитор «залипания» главного цикла: максимальная задержка таймера идёт в diag.json.
+const lag = { maxMs: 0, last: Date.now() };
+setInterval(() => {
+  const now = Date.now();
+  const late = now - lag.last - 1000;
+  lag.last = now;
+  if (late > lag.maxMs) lag.maxMs = late;
+  if (late > 2000) logCrash('event-loop-lag', `${late} ms`);
+}, 1000).unref();
 let server = null;
 let win = null;              // окно иконки (всегда на месте)
 let pwin = null;             // окно панели (AC-13): рядом с иконкой, показывается при раскрытии
@@ -125,6 +167,7 @@ function setupWindow(w, role) {
   w.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'), { hash: role });
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   w.webContents.on('will-navigate', (e) => e.preventDefault());
+  watchRenderer(w, role);
 }
 
 function createWindow() {
@@ -407,9 +450,27 @@ function pushState() {
   }, 30);
 }
 
+// fs.existsSync на отключённом сетевом диске Windows блокирует главный поток на секунды, а buildState
+// вызывается на каждое событие: результат кешируем, обновляем асинхронно.
+const dirExists = new Map();   // path -> { ok, at, busy }
+function dirOk(d) {
+  const e = dirExists.get(d);
+  const now = Date.now();
+  if (!e) {
+    dirExists.set(d, { ok: true, at: now, busy: true });
+    fs.promises.access(d).then(() => true, () => false).then((ok) => { dirExists.set(d, { ok, at: Date.now(), busy: false }); pushState(); });
+    return true;
+  }
+  if (!e.busy && now - e.at > 15000) {
+    e.busy = true;
+    fs.promises.access(d).then(() => true, () => false).then((ok) => { const changed = ok !== e.ok; dirExists.set(d, { ok, at: Date.now(), busy: false }); if (changed) pushState(); });
+  }
+  return e.ok;
+}
+
 function recentDirs(snapshot) {
   const out = [];
-  const add = (d) => { if (d && !out.includes(d) && fs.existsSync(d)) out.push(d); };
+  const add = (d) => { if (d && !out.includes(d) && dirOk(d)) out.push(d); };
   add(prefs.lastDir);
   for (const s of snapshot.sessions) add(s.cwd);
   for (const d of prefs.recentDirs) add(d);
@@ -475,8 +536,11 @@ async function refreshHostLabels() {
   } finally { tablePending = false; }
 }
 
-function pollSessions() {
-  state.setFiles(readSessions(P.sessions));
+let pollingSessions = false;
+async function pollSessions() {
+  if (pollingSessions) return;   // предыдущий опрос ещё идёт (медленный диск) — не копим очередь
+  pollingSessions = true;
+  try { state.setFiles(await readSessionsAsync(P.sessions)); } catch {} finally { pollingSessions = false; }
   refreshHostLabels().catch(() => {});
 }
 
@@ -486,7 +550,7 @@ function writeDiag() {
     const { writeJson } = require('./fsutil');
     writeJson(path.join(P.widget, 'diag.json'), {
       at: new Date().toISOString(), version: app.getVersion(), platform: process.platform, port: cfg.port,
-      serverError, hooks: hooksInfo, stats: state.stats, claudeDir: P.claude,
+      serverError, hooks: hooksInfo, stats: state.stats, lag: { maxMs: lag.maxMs }, claudeDir: P.claude,
       sessionFiles: state.files, hookSessions: [...state.hook].map(([id, h]) => ({ id: id.slice(0, 8), busy: h.busy, ended: h.ended, ageSec: Math.round((Date.now() - h.lastEventAt) / 1000) })),
     });
   } catch {}
@@ -530,6 +594,15 @@ async function startServer() {
 // «Claude закончил» (DEV-29): системное уведомление, клик выводит окно сессии вперёд.
 let notifBlocked = false;         // macOS не разрешает уведомления (неподписанная сборка)
 let lastDoneNotification = null;   // для отладки
+// Ответ Claude: хук Stop мог не прислать текст — читаем хвост транскрипта (асинхронно, у файла может быть задержка записи).
+state.on('reply-needed', async ({ sessionId, transcriptPath }) => {
+  for (const delay of [0, 600, 1800]) {
+    if (delay) await new Promise((r) => setTimeout(r, delay));
+    const text = await readLastReply(transcriptPath, P.claude);
+    if (text) { state.setReply(sessionId, text); return; }
+  }
+});
+
 state.on('finished', (ev) => {
   const ok = notify.shouldNotifyDone({ panelOpen: expanded, dnd: prefs.dnd, notifyDone: prefs.notifyDone, durationMs: ev.durationMs });
   lastDoneNotification = { ok, ...ev };
