@@ -94,3 +94,4 @@ body.role-panel .orb-wrap { display: none; }
 .team-modes { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 4px; }
 .team-mode { align-items: center; text-align: center; }
 .team-mode-hint { margin-bottom: var(--sp-2); }
+.team-tpl { max-height: 220px; overflow-y: auto; }

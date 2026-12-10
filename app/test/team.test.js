@@ -19,7 +19,7 @@ function sample() {
   return {
     orchestrator: { mode: 'pipeline', model: 'opus', notes: 'Answer in Russian.' },
     skills: pr.skills,
-    agents: pr.agents.slice(0, 3).map(({ key, ...a }) => a),
+    agents: ['planner', 'designer', 'executor'].map((k) => { const { key, ...a } = pr.agents.find((x) => x.key === k); return a; }),
   };
 }
 
@@ -60,15 +60,15 @@ test('apply: пишет агентов, навыки, блок CLAUDE.md и ко
     const r = team.apply(sample(), { scope: 'project', dir });
     assert.equal(r.ok, true);
     assert.equal(r.instructions, 'created');
-    const mgr = read(dir, '.claude', 'agents', 'manager.md');
-    assert.match(mgr, /^---\nname: manager\ndescription: ".+"\ntools: Read, Grep, Glob\nskills:\n {2}- task-breakdown\n---\n<!-- hive:managed -->/);
+    const mgr = read(dir, '.claude', 'agents', 'planner.md');
+    assert.match(mgr, /^---\nname: planner\ndescription: ".+"\ntools: Read, Grep, Glob\nskills:\n {2}- task-breakdown\n---\n<!-- hive:managed -->/);
     assert.ok(!/^model:/m.test(mgr), 'inherit не пишем');
-    assert.match(read(dir, '.claude', 'agents', 'developer.md'), /^model: sonnet$/m);
-    assert.ok(!/^tools:/m.test(read(dir, '.claude', 'agents', 'developer.md')), 'all = без поля tools');
+    assert.match(read(dir, '.claude', 'agents', 'executor.md'), /^model: sonnet$/m);
+    assert.ok(!/^tools:/m.test(read(dir, '.claude', 'agents', 'executor.md')), 'all = без поля tools');
     assert.match(read(dir, '.claude', 'skills', 'test-first', 'SKILL.md'), /^name: test-first$/m);
     const md = read(dir, 'CLAUDE.md');
     assert.match(md, /hive:team:start/);
-    assert.match(md, /1\. \*\*manager\*\*/);
+    assert.match(md, /1\. \*\*planner\*\*/);
     assert.match(md, /Answer in Russian\./);
     assert.match(md, /Recommended main-session model: opus/);
     assert.equal(JSON.parse(read(dir, '.claude', 'hive-team.json')).orchestrator.mode, 'pipeline');
@@ -87,7 +87,7 @@ test('apply: CLAUDE.md — чужой текст сохраняется, бло�
     const md = read(dir, 'CLAUDE.md');
     assert.ok(md.startsWith(mine));
     assert.equal(md.split('hive:team:start').length, 2);
-    assert.match(md, /- \*\*manager\*\*/);
+    assert.match(md, /- \*\*planner\*\*/);
     // повторное применение без изменений — файл не меняется
     assert.equal(team.apply(c2, { scope: 'project', dir }).instructions, 'unchanged');
   } finally { cleanup(); }
@@ -106,14 +106,14 @@ test('apply: пустая команда убирает блок и оставл
 test('apply: чужие файлы агентов не перезаписываются и не удаляются', () => {
   const { dir, cleanup } = proj();
   try {
-    const f = path.join(dir, '.claude', 'agents', 'manager.md');
+    const f = path.join(dir, '.claude', 'agents', 'planner.md');
     fs.mkdirSync(path.dirname(f), { recursive: true });
-    fs.writeFileSync(f, '---\nname: manager\n---\nMy own agent\n');
+    fs.writeFileSync(f, '---\nname: planner\n---\nMy own agent\n');
     const own = path.join(dir, '.claude', 'agents', 'mine.md');
     fs.writeFileSync(own, 'mine');
     const r = team.apply(sample(), { scope: 'project', dir });
     assert.equal(r.skipped.length, 1);
-    assert.equal(r.skipped[0].name, 'manager');
+    assert.equal(r.skipped[0].name, 'planner');
     assert.match(read(f), /My own agent/);
     team.apply({ agents: [], skills: [] }, { scope: 'project', dir });
     assert.ok(fs.existsSync(own), 'чужой файл цел после очистки команды');
@@ -126,13 +126,13 @@ test('apply: удалённые в интерфейсе агент и навык
   try {
     team.apply(sample(), { scope: 'project', dir });
     const c = sample();
-    c.agents = c.agents.filter((a) => a.name !== 'developer');
+    c.agents = c.agents.filter((a) => a.name !== 'executor');
     c.agents.forEach((a) => { a.skills = []; });
     c.skills = c.skills.filter((s) => s.name !== 'test-first');
     const r = team.apply(c, { scope: 'project', dir });
-    assert.ok(!has(dir, '.claude', 'agents', 'developer.md'));
+    assert.ok(!has(dir, '.claude', 'agents', 'executor.md'));
     assert.ok(!has(dir, '.claude', 'skills', 'test-first'));
-    assert.ok(has(dir, '.claude', 'agents', 'manager.md'));
+    assert.ok(has(dir, '.claude', 'agents', 'planner.md'));
     assert.equal(r.removed.length, 2);
   } finally { cleanup(); }
 });
@@ -164,7 +164,7 @@ test('scope user: пишет в каталог Claude (CLAUDE_WIDGET_CLAUDE_DIR)
   try {
     const r = team.apply(sample(), { scope: 'user' });
     assert.equal(r.ok, true);
-    assert.ok(has(dir, 'agents', 'manager.md'));
+    assert.ok(has(dir, 'agents', 'planner.md'));
     assert.ok(has(dir, 'CLAUDE.md'));
     assert.ok(has(dir, 'hive-team.json'));
     assert.ok(!has(dir, 'settings.json'), 'settings.json не создаётся');
@@ -214,5 +214,28 @@ test('apply: CLAUDE.md, состоявший только из нашего бл
     const r = team.apply({ agents: [], skills: [] }, { scope: 'project', dir });
     assert.equal(r.instructions, 'removed');
     assert.ok(!has(dir, 'CLAUDE.md'));
+  } finally { cleanup(); }
+});
+
+test('шаблоны: 19 агентов, у каждого навыки из библиотеки, стартовый набор существует', () => {
+  for (const lang of ['en', 'ru']) {
+    const pr = presets(lang);
+    assert.equal(pr.agents.length, 19);
+    const skillNames = new Set(pr.skills.map((s) => s.name));
+    for (const a of pr.agents) for (const s of a.skills) assert.ok(skillNames.has(s), `${a.key}: ${s}`);
+    for (const k of pr.starter) assert.ok(pr.agents.some((a) => a.key === k), k);
+    // каждый навык кем-то используется
+    for (const s of skillNames) assert.ok(pr.agents.some((a) => a.skills.includes(s)), `unused ${s}`);
+  }
+});
+
+test('шаблоны: все 19 агентов и 11 навыков записываются целиком', () => {
+  const { dir, cleanup } = proj();
+  try {
+    const pr = presets('en');
+    const r = team.apply({ skills: pr.skills, agents: pr.agents }, { scope: 'project', dir });
+    assert.equal(r.ok, true);
+    assert.equal(r.written.length, 30);
+    assert.equal(r.skipped.length, 0);
   } finally { cleanup(); }
 });

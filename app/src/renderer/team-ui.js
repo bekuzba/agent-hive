@@ -190,6 +190,16 @@ function teamUniqueName(list, base) {
   return n;
 }
 
+// Добавляет агента из шаблона вместе с его навыками, чтобы ссылки не повисли.
+function teamAddPresetAgent(T, p) {
+  if (T.cfg.agents.some((a) => a.name === p.name)) return;
+  for (const sn of p.skills) {
+    const sp = T.presets.skills.find((s) => s.name === sn);
+    if (sp && !T.cfg.skills.some((s) => s.name === sn)) T.cfg.skills.push({ name: sp.name, description: sp.description, body: sp.body });
+  }
+  T.cfg.agents.push({ name: p.name, description: p.description, model: p.model, tools: p.tools, skills: [...p.skills], prompt: p.prompt });
+}
+
 async function teamSave() {
   const T = teamState();
   T.busy = true; T.result = null; T.errors = []; teamRedraw(T);
@@ -213,20 +223,12 @@ async function teamAction(el) {
       const list = (kind === 'agent' ? T.presets.agents : T.presets.skills).filter((p) => !(kind === 'agent' ? T.cfg.agents : T.cfg.skills).some((x) => x.name === p.name));
       const p = list[i]; if (!p) return;
       if (kind === 'agent') {
-        // Навыки шаблона подтянем вместе с ним, чтобы ссылки не повисли.
-        for (const sn of p.skills) {
-          const sp = T.presets.skills.find((s) => s.name === sn);
-          if (sp && !T.cfg.skills.some((s) => s.name === sn)) T.cfg.skills.push({ name: sp.name, description: sp.description, body: sp.body });
-        }
-        T.cfg.agents.push({ name: p.name, description: p.description, model: p.model, tools: p.tools, skills: [...p.skills], prompt: p.prompt });
+        teamAddPresetAgent(T, p);
       } else T.cfg.skills.push({ name: p.name, description: p.description, body: p.body });
       T.tpl = null; teamTouch(T); return teamRedraw(T);
     }
     case 'starter': {
-      for (const sp of T.presets.skills) if (!T.cfg.skills.some((s) => s.name === sp.name)) T.cfg.skills.push({ name: sp.name, description: sp.description, body: sp.body });
-      for (const p of T.presets.agents.filter((x) => x.key !== 'reviewer')) {
-        if (!T.cfg.agents.some((a) => a.name === p.name)) T.cfg.agents.push({ name: p.name, description: p.description, model: p.model, tools: p.tools, skills: [...p.skills], prompt: p.prompt });
-      }
+      for (const p of T.presets.agents.filter((x) => T.presets.starter.includes(x.key))) teamAddPresetAgent(T, p);
       teamTouch(T); return teamRedraw(T);
     }
     case 'add-agent': T.cfg.agents.push({ name: teamUniqueName(T.cfg.agents, 'agent'), description: '', model: 'inherit', tools: 'all', skills: [], prompt: '' }); T.idx = T.cfg.agents.length - 1; T.screen = 'agent'; teamTouch(T); return teamRedraw(T);

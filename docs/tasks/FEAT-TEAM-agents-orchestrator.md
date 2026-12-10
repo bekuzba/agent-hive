@@ -9,12 +9,12 @@
 | TEAM-01 | Модель данных и валидация: агент (имя, описание, модель, инструменты, навыки, инструкции), навык, оркестратор (режим, модель, заметки) | dev | done |
 | TEAM-02 | Генерация файлов Claude Code: `.claude/agents/*.md`, `.claude/skills/*/SKILL.md`, управляемый блок в CLAUDE.md, `hive-team.json` | dev | done |
 | TEAM-03 | Безопасная запись: чужие файлы не трогаем, удаляем только свои (метка `hive:managed`), CLAUDE.md правим только между маркерами, `settings.json` не касаемся | dev | done |
-| TEAM-04 | Шаблоны ролей (manager, designer, developer, tester, reviewer), навыки (task-breakdown, test-first), 4 режима: Сам / Оркестратор / Конвейер / Сборка+проверка (en, ru) | dev | done |
+| TEAM-04 | 19 шаблонных агентов (набор пользователя) и 11 базовых навыков, у каждого агента навыки прописаны; 4 режима: Сам / Оркестратор / Конвейер / Сборка+проверка (en, ru) | dev | done |
 | TEAM-05 | Расширяемость: реестр провайдеров (`PROVIDERS` в `team.js`); сейчас только `claude` | dev | done |
 | TEAM-06 | IPC и мост (`team-presets/load/plan/apply`) | dev | done |
 | TEAM-07 | Вкладка «Команда»: цель (проект / все проекты), режим, модель, агенты, навыки, редакторы, сохранение | dev | done |
 | TEAM-08 | Строки на 5 языках (EXTRA в `i18n.js`; перенос в `design/i18n` — за дизайнером) | dev | done |
-| TEAM-09 | Тесты: `app/test/team.test.js` (15), проверка i18n-ключей `team.*` | dev | done |
+| TEAM-09 | Тесты: `app/test/team.test.js` (17), проверка i18n-ключей `team.*` | dev | done |
 | TEAM-10 | Передавать модель оркестратора в запуск `claude --model` на вкладке «Терминал» | dev | backlog |
 | TEAM-11 | Провайдеры Codex CLI и Gemini CLI (раскладка файлов и формат агентов) | dev | backlog (по просьбе пользователя) |
 | TEAM-12 | Перевод названий/описаний шаблонов и режимов на es, zh-CN, ja (сейчас en) | design | todo |
