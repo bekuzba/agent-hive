@@ -26,6 +26,13 @@ Overlay icon and panel, live status, sub-agents, permission cards, session detai
 - [ ] Tested on Ubuntu (X11 and Wayland) and KDE Plasma — pending on real machines
 - [x] Auto-update from GitHub Releases (Windows/AppImage download in background; macOS/.deb show a Download button)
 
+## 0.4.0: Team tab — released
+- [x] Agents, skills and work modes written as real Claude Code files
+- [x] Resizable panel
+- [x] Final reply shown in the session card
+- [x] Windows freeze hardening
+- [ ] Other agent CLIs (Codex, Gemini CLI) as providers
+
 ## Later — ideas, not committed
 - Highlight actions that run suspiciously long (amber time after 5 minutes)
 - Show recently finished sub-agents greyed out for a couple of minutes
