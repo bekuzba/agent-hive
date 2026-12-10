@@ -863,6 +863,10 @@
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   user-select: text; }
 
+/* Ответ Claude на последний запрос — прокручиваемый блок, текст можно выделять */
+.sd-reply { font-size: var(--fs-md); color: var(--text-1); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere;
+  max-height: 168px; overflow-y: auto; user-select: text; cursor: text; padding-right: 4px; }
+
 /* Текущее действие */
 .sd-now { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-sm); }
 .sd-now .code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

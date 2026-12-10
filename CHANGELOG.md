@@ -6,6 +6,11 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ### Added
 - **Team tab** — build a team of Claude Code agents without editing files by hand. Add agents (name, when to use, model, tools, instructions), create skills and attach them to agents, pick a work mode (Solo, Orchestrator, Pipeline, Build + review) and a recommended main model. Hive writes real Claude Code files: `.claude/agents/*.md`, `.claude/skills/*/SKILL.md` and a managed block in `CLAUDE.md`, for one project or for all projects. Ready-made templates: 19 agents (analyst, architect, code-reviewer, code-simplifier, critic, debugger, designer, document-specialist, executor, explore, git-master, planner, qa-tester, scientist, security-reviewer, test-engineer, tracer, verifier, writer) with 11 base skills already attached. Files not created by Hive are never overwritten or deleted, and `settings.json` is not touched. The provider layer is ready for other CLIs (Codex, Gemini CLI) later.
+- When a session finishes, Claude's final reply is shown in the session card, and the card opens by itself (unless you already have another one open). The text comes from the Stop hook, with a fallback to the session transcript.
+
+### Fixed
+- Hive could freeze on Windows until restarted: session files and folder checks no longer block the main process, a crashed or unresponsive panel/icon page is reloaded automatically, and uncaught errors are logged to `~/.claude/widget/crash.log` instead of stopping the app. `diag.json` now reports the longest main-loop stall.
+- A session interrupted with Esc no longer stays on "working"/"waiting" in the panel.
 
 ## [0.3.0] — 2026-12-09
 

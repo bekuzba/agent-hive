@@ -10,6 +10,7 @@
   const EXTRA = {
     // Подсказки Linux (D-21) — временные тексты разработчика; дизайнер переносит в design/i18n и переводит на es/zh-CN/ja.
     en: {
+      'sd.reply': 'Claude\'s reply',
       'update.ready': 'Update {{version}} is available. Restart now?',
       'update.restart': 'Restart',
       'update.available': 'Version {{version}} is available',
@@ -83,6 +84,7 @@
       'team.err.generic': 'Could not save. Check the folder and try again.',
     },
     ru: {
+      'sd.reply': 'Ответ Claude',
       'update.ready': 'Доступно обновление {{version}}, перезапустить?',
       'update.restart': 'Перезапустить',
       'update.available': 'Доступна версия {{version}}',
@@ -156,6 +158,7 @@
       'team.err.generic': 'Не удалось сохранить. Проверьте папку и повторите.',
     },
     es: {
+      'sd.reply': 'Respuesta de Claude',
       'update.ready': 'Hay una actualización {{version}}. ¿Reiniciar ahora?',
       'update.restart': 'Reiniciar',
       'update.available': 'Versión {{version}} disponible',
@@ -229,6 +232,7 @@
       'team.err.generic': 'No se pudo guardar. Revisa la carpeta e inténtalo de nuevo.',
     },
     'zh-CN': {
+      'sd.reply': 'Claude 的回复',
       'update.ready': '有可用更新 {{version}}，现在重启吗？',
       'update.restart': '重启',
       'update.available': '有新版本 {{version}}',
@@ -302,6 +306,7 @@
       'team.err.generic': '无法保存。请检查文件夹后重试。',
     },
     ja: {
+      'sd.reply': 'Claude の返信',
       'update.ready': 'アップデート {{version}} があります。再起動しますか？',
       'update.restart': '再起動',
       'update.available': 'バージョン {{version}} があります',

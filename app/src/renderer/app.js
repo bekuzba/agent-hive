@@ -20,6 +20,7 @@ const ui = {
   expanded: false,
   tab: 'status',
   agentsOpen: false,
+  repliesOpened: new Map(),   // id сессии -> replyAt уже раскрытого ответа
   openSession: null,       // id раскрытой карточки сессии (AC-12), одна за раз
   justOpened: null,
   showAllQuestions: false,
@@ -280,6 +281,9 @@ function sessionDetails(s) {
       + openBtn;
   }
   let html = meta;
+  if (s.reply) {
+    html += `<div class="sd-block"><div class="sd-label">${esc(t('sd.reply'))}</div><div class="sd-reply" tabindex="0">${esc(s.reply)}</div></div>`;
+  }
   if (s.prompt) {
     html += `<div class="sd-block"><div class="sd-label">${esc(t('sd.lastPrompt'))}</div><div class="sd-prompt" title="${esc(promptText(s.prompt, s.promptFrom))}">${esc(promptText(s.prompt, s.promptFrom))}</div></div>`;
   }
@@ -1144,6 +1148,19 @@ function setupOrb() {
   orb.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') widget.toggle(); });
 }
 
+// Пришёл ответ Claude на запрос — раскрыть карточку этой сессии, чтобы он был виден сразу.
+// Не трогаем, если пользователь уже что-то раскрыл; каждый ответ раскрывается один раз.
+function autoOpenReply() {
+  if (ROLE !== 'panel' || !ui.expanded || ui.tab !== 'status' || ui.openSession || !S) return;
+  const next = S.sessions
+    .filter((x) => x.reply && x.replyAt && (ui.repliesOpened.get(x.id) || 0) < x.replyAt)
+    .sort((x, y) => y.replyAt - x.replyAt)[0];
+  if (!next) return;
+  ui.repliesOpened.set(next.id, next.replyAt);
+  ui.openSession = next.id;
+  ui.justOpened = next.id;
+}
+
 // AC-13: два окна с одной страницей. #orb — иконка (всегда на месте), #panel — панель рядом с ней.
 function applyMode(m) {
   const orb = $('orb');
@@ -1159,6 +1176,7 @@ function applyMode(m) {
     document.body.classList.toggle('cw--kbd', !!m.kbd);
     if (m.kbd) ui.kbdFocus = true;
     if (fresh) { panel.style.animation = 'none'; void panel.offsetWidth; panel.style.animation = ''; }
+    autoOpenReply();
     render();
   } else {
     ui.expanded = false;
@@ -1202,7 +1220,7 @@ function init() {
   });
   widget.onMode(applyMode);
   widget.onGotoTab((tab) => { if (ROLE === 'panel' && ['status', 'terminal', 'team', 'settings'].includes(tab)) setTab(tab); });
-  const onState = (s) => { S = s; if (s.claude && s.claude.installed) { ui.installing = false; ui.installError = null; } trackQuestions(); render(); };
+  const onState = (s) => { S = s; if (s.claude && s.claude.installed) { ui.installing = false; ui.installError = null; } trackQuestions(); autoOpenReply(); render(); };
   widget.onState(onState);
   widget.getState().then(onState);
   // Часы: обновляем только текст времени; HTML меняется лишь при смене «призраков».
