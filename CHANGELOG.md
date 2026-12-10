@@ -4,6 +4,13 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+- When a session finishes, Claude's final reply is shown in the session card, and the card opens by itself (unless you already have another one open). The text comes from the Stop hook, with a fallback to the session transcript.
+
+### Fixed
+- Hive could freeze on Windows until restarted: session files and folder checks no longer block the main process, a crashed or unresponsive panel/icon page is reloaded automatically, and uncaught errors are logged to `~/.claude/widget/crash.log` instead of stopping the app. `diag.json` now reports the longest main-loop stall.
+- A session interrupted with Esc no longer stays on "working"/"waiting" in the panel.
+
 ## [0.3.0] — 2026-12-09
 
 **Linux support is new** (AppImage and .deb). Auto-update starts working from this version. **After updating, press «Подключить» (Connect) once in Settings** so the hooks are refreshed.
