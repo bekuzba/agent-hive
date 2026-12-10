@@ -40,6 +40,7 @@ const DEFAULT_PREFS = {
   openMode: 'hover',          // hover — раскрытие наведением; click — только кликом по иконке
   iconSize: 'm',              // s / m / l
   panelSize: 'normal',        // compact / normal / large
+  panelCustom: null,         // {width, height} — размер, выбранный перетаскиванием края; null — по panelSize
           // 'system' | en | ru | es | zh-CN | ja
   recentDirs: [],            // папки, выбранные во вкладке «Терминал»
   lastDir: null,
@@ -91,6 +92,10 @@ function loadPrefs(p = paths()) {
   if (!Number.isFinite(prefs.hideUntil) || (prefs.hideUntil !== -1 && prefs.hideUntil < 0)) prefs.hideUntil = 0;
   if (!OPEN_MODES.includes(prefs.openMode)) prefs.openMode = DEFAULT_PREFS.openMode;
   if (!PANEL_SIZES.includes(prefs.panelSize)) prefs.panelSize = DEFAULT_PREFS.panelSize;
+  const pc = prefs.panelCustom;
+  prefs.panelCustom = pc && Number.isFinite(pc.width) && Number.isFinite(pc.height)
+    ? { width: Math.min(Math.max(Math.round(pc.width), 300), 4000), height: Math.min(Math.max(Math.round(pc.height), 360), 4000) }
+    : null;
   return prefs;
 }
 

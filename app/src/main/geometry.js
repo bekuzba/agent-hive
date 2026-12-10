@@ -119,4 +119,31 @@ function resizeKeepingCenter(pos, oldWindow, newWindow) {
   return { x: Math.round(pos.x - d), y: Math.round(pos.y - d) };
 }
 
-module.exports = { ICON_SIZES, PANEL_SIZES, ORB_WINDOW, PANEL, PANEL_GAP, iconSize, panelSize, computeExpandedBounds, computePanelBounds, zoneContains, resizeKeepingCenter };
+// Свой размер панели (тянут мышью за край). Мин. размер — чтобы вёрстка не ломалась.
+const PANEL_MIN = { width: 300, height: 360 };
+
+const clampPanelSize = (size, workArea) => {
+  if (!size || !Number.isFinite(size.width) || !Number.isFinite(size.height)) return null;
+  const maxW = workArea ? Math.max(PANEL_MIN.width, workArea.width) : Infinity;
+  const maxH = workArea ? Math.max(PANEL_MIN.height, workArea.height) : Infinity;
+  return {
+    width: Math.round(Math.min(Math.max(size.width, PANEL_MIN.width), maxW)),
+    height: Math.round(Math.min(Math.max(size.height, PANEL_MIN.height), maxH)),
+  };
+};
+
+// Изменение размера за край/угол. edge: n, s, e, w, ne, nw, se, sw. start — bounds в начале жеста,
+// (dx, dy) — смещение курсора. Противоположный край неподвижен; окно не больше workArea.
+function resizeBounds(start, edge, dx, dy, workArea, min = PANEL_MIN) {
+  let { x, y, width, height } = start;
+  const right = x + width; const bottom = y + height;
+  const maxW = workArea ? Math.max(min.width, workArea.width) : Infinity;
+  const maxH = workArea ? Math.max(min.height, workArea.height) : Infinity;
+  if (edge.includes('e')) width = Math.min(Math.max(start.width + dx, min.width), maxW);
+  if (edge.includes('w')) { width = Math.min(Math.max(start.width - dx, min.width), maxW); x = right - width; }
+  if (edge.includes('s')) height = Math.min(Math.max(start.height + dy, min.height), maxH);
+  if (edge.includes('n')) { height = Math.min(Math.max(start.height - dy, min.height), maxH); y = bottom - height; }
+  return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+}
+
+module.exports = { PANEL_MIN, clampPanelSize, resizeBounds, ICON_SIZES, PANEL_SIZES, ORB_WINDOW, PANEL, PANEL_GAP, iconSize, panelSize, computeExpandedBounds, computePanelBounds, zoneContains, resizeKeepingCenter };

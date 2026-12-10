@@ -885,8 +885,8 @@ function panelGroup(p) {
         <button class="hotkey-field${ui.hotkeyRec ? ' hotkey-field--recording' : ''}${ui.hotkeyErr ? ' hotkey-field--error' : ''}" data-act="hotkey-record" aria-label="${esc(t('set.hotkey'))}">${esc(ui.hotkeyRec ? t('set.hotkeyRecording') : cwHotkeys.display(p.hotkey, S.platform) || '—')}</button>
       </div>
       <div class="setting-row setting-row--stack">
-        <div class="setting-row__head"><span class="setting-row__label">${esc(t('set.panelSize'))}</span><span class="setting-row__value">${PANEL_DIMS[p.panelSize] || ''}</span></div>
-        ${segmented('panelSize', [['compact', t('set.panelCompact')], ['normal', t('set.panelNormal')], ['large', t('set.panelLarge')]], p.panelSize, { fill: true, label: t('set.panelSize') })}
+        <div class="setting-row__head"><span class="setting-row__label">${esc(t('set.panelSize'))}</span><span class="setting-row__value">${p.panelCustom ? `${p.panelCustom.width} × ${p.panelCustom.height}` : (PANEL_DIMS[p.panelSize] || '')}</span></div>
+        ${segmented('panelSize', [['compact', t('set.panelCompact')], ['normal', t('set.panelNormal')], ['large', t('set.panelLarge')]], p.panelCustom ? null : p.panelSize, { fill: true, label: t('set.panelSize') })}
       </div>
     </div>`;
 }
@@ -1206,6 +1206,21 @@ function init() {
   document.addEventListener('mousedown', (e) => {
     if (e.target.closest('textarea, input, select')) widget.wantFocus();
   });
+  // Размер панели: тянем за край или угол (курсор ведёт main).
+  const resizeBox = document.querySelector('.resize');
+  if (resizeBox) {
+    resizeBox.addEventListener('pointerdown', (e) => {
+      const edge = e.target.dataset && e.target.dataset.edge;
+      if (!edge || e.button !== 0) return;
+      e.preventDefault();
+      try { e.target.setPointerCapture(e.pointerId); } catch {}
+      widget.resizeStart(edge);
+    });
+    const end = () => widget.resizeEnd();
+    resizeBox.addEventListener('pointerup', end);
+    resizeBox.addEventListener('pointercancel', end);
+    window.addEventListener('blur', end);
+  }
   initTeam();
   const prompt = $('prompt');
   prompt.addEventListener('input', () => { autosize(); updateHold(); ui.launchError = null; renderTerminal(); });

@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('widget', {
   collapse: () => invoke('collapse'),
   dragStart: () => invoke('drag-start'),
   dragEnd: () => invoke('drag-end'),
+  resizeStart: (edge) => invoke('resize-start', edge),
+  resizeEnd: () => invoke('resize-end'),
   setHold: (v) => invoke('set-hold', !!v),
   wantFocus: () => invoke('want-focus'),
   respond: (id, action, opt) => invoke('respond', id, action, opt),
