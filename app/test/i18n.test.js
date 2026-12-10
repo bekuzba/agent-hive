@@ -24,8 +24,11 @@ test('есть все 5 языков, наборы ключей совпадаю
 test('все ключи, которые использует UI, существуют в каждом языке', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'app.js'), 'utf8')
     + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'index.html'), 'utf8')
+    + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'team-ui.js'), 'utf8')
     + fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'state.js'), 'utf8');
   const used = new Set([...src.matchAll(/['":]((?:tab|summary|title|orb|section|q|session|env|time|agents|hooks|empty|term|set)\.[A-Za-z]+)['";]/g)].map((m) => m[1]));
+  for (const m of src.matchAll(/['"`](team\.[A-Za-z.]+)['"`]/g)) used.add(m[1]);
+  assert.ok([...used].filter((k) => k.startsWith('team.')).length > 40, 'team keys scanned');
   assert.ok(used.size > 50, `found ${used.size}`);
   for (const lang of i18n.LANGS) {
     const L = i18n.create(DICTS, lang);

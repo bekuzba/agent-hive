@@ -15,6 +15,8 @@ const trayMod = require('./tray');
 const notify = require('./notify');
 const links = require('./links');
 const installer = require('./install');
+const team = require('./team');
+const { presets: teamPresets } = require('./team-presets');
 const updaterMod = require('./updater');
 const { overallState, untilTomorrow, iconHidden } = require('./overall');
 const cwI18n = require('../renderer/i18n');
@@ -646,6 +648,11 @@ function handle(channel, fn) {
   });
 }
 
+function teamOpts(o) {
+  const scope = o && o.scope === 'user' ? 'user' : 'project';
+  return { scope, dir: o && typeof o.dir === 'string' ? o.dir : undefined };
+}
+
 function registerIpc() {
   handle('get-state', () => buildState());
   handle('expand', () => expand('click'));
@@ -754,6 +761,19 @@ function registerIpc() {
     savePrefs();
     pushState();
     return true;
+  });
+
+  // Команда агентов (team.js): чтение/проверка/запись файлов Claude Code в выбранной папке или в ~/.claude.
+  handle('team-presets', (lang) => teamPresets(lang));
+  handle('team-load', (opts) => team.load(teamOpts(opts)));
+  handle('team-plan', (cfg, opts) => {
+    const r = team.plan(cfg, teamOpts(opts));
+    return r.ok ? { ok: true, write: r.write.map((x) => ({ kind: x.kind, name: x.name })), skip: r.skip.map((x) => ({ kind: x.kind, name: x.name })), remove: r.remove.map((x) => ({ kind: x.kind, name: x.name })) } : r;
+  });
+  handle('team-apply', (cfg, opts) => {
+    const r = team.apply(cfg, teamOpts(opts));
+    if (!r.ok) return r;
+    return { ok: true, written: r.written.length, removed: r.removed.length, skipped: r.skipped.map((x) => ({ kind: x.kind, name: x.name })), instructions: r.instructions, instructionsFile: r.instructionsFile };
   });
 
   handle('pick-folder', async () => {

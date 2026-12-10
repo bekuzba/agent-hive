@@ -30,6 +30,9 @@
     <button class="nav__tab" id="tab-terminal" role="tab" aria-selected="false" data-i18n-attr="title:tab.terminal;aria-label:tab.terminal" data-tab="terminal">
       <svg class="icon"><use href="#i-terminal"/></svg>
     </button>
+    <button class="nav__tab" id="tab-team" role="tab" aria-selected="false" data-i18n-attr="title:team.tab;aria-label:team.tab" data-tab="team">
+      <svg class="icon"><use href="#i-agents"/></svg>
+    </button>
     <div class="nav__title" id="nav-title"></div>
     <div class="nav__tools" role="toolbar">
       <button class="nav__tab nav__pin" id="pin" aria-pressed="false" data-act="pin">
@@ -72,6 +75,13 @@
     </div>
   </div>
 
+  <!-- Команда агентов -->
+  <div class="view" id="view-team" hidden>
+    <div class="team-nav" id="team-nav" hidden></div>
+    <div class="panel__body" id="team-body"></div>
+    <footer class="team-foot-bar" id="team-foot" hidden></footer>
+  </div>
+
   <!-- Настройки -->
   <div class="view" id="view-settings" hidden>
     <div class="panel__body" id="settings-body"></div>
@@ -81,6 +91,7 @@
 <script src="design/i18n.js"></script>
 <script src="i18n.js"></script>
 <script src="hotkeys.js"></script>
+<script src="team-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
