@@ -6,6 +6,11 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ### Added
 - The panel can be resized by dragging its edges or corners with the mouse (Windows, macOS, Linux). The size is remembered; picking a preset size in Settings resets it.
+- When a session finishes, Claude's final reply is shown in the session card, and the card opens by itself (unless you already have another one open). The text comes from the Stop hook, with a fallback to the session transcript.
+
+### Fixed
+- Hive could freeze on Windows until restarted: session files and folder checks no longer block the main process, a crashed or unresponsive panel/icon page is reloaded automatically, and uncaught errors are logged to `~/.claude/widget/crash.log` instead of stopping the app. `diag.json` now reports the longest main-loop stall.
+- A session interrupted with Esc no longer stays on "working"/"waiting" in the panel.
 
 ## [0.3.0] — 2026-12-09
 
