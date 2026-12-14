@@ -14,12 +14,16 @@
 
 > **Проект не связан с Anthropic.** Hive — независимый проект сообщества. «Claude» и «Claude Code» — товарные знаки Anthropic, PBC.
 
-<!-- TODO: заменить заглушки настоящими скриншотами (PNG, ~1200 px шириной). -->
 <p align="center">
   <img src="docs/screenshots/icon-idle.png" alt="Простой" width="68"> <img src="docs/screenshots/icon-working.png" alt="Работает" width="68"> <img src="docs/screenshots/icon-question.png" alt="Вопрос" width="68"> <img src="docs/screenshots/icon-done.png" alt="Готово" width="68"><br><br>
   <img src="docs/screenshots/panel-status.png" alt="Вкладка «Статус»: вопрос о разрешении, сессии и агенты" width="360">
   <img src="docs/screenshots/session-details.png" alt="Подробности сессии: последний запрос, текущее действие, последние действия" width="360">
   <img src="docs/screenshots/agents.png" alt="Список агентов" width="360">
+  <br><br>
+  <img src="docs/screenshots/onboarding-connect.png" alt="Мастер первого запуска: подключение Hive к Claude Code" width="360">
+  <img src="docs/screenshots/onboarding-done.png" alt="Мастер первого запуска: всё готово" width="360">
+  <img src="docs/screenshots/team-tab.png" alt="Вкладка Team: готовая команда, режим работы" width="360">
+  <img src="docs/screenshots/team-agents.png" alt="Вкладка Team: агенты и навыки" width="360">
 </p>
 
 **Платформы:** macOS и Windows. Linux (AppImage и .deb, см. [Установка](#linux-с-версии-030)).

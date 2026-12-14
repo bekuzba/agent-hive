@@ -19,6 +19,11 @@ English · [Русский](README.ru.md)
   <img src="docs/screenshots/panel-status.png" alt="Status tab: a permission question, sessions and agents" width="360">
   <img src="docs/screenshots/session-details.png" alt="Session details: last prompt, current action, recent actions" width="360">
   <img src="docs/screenshots/agents.png" alt="Agents list" width="360">
+  <br><br>
+  <img src="docs/screenshots/onboarding-connect.png" alt="First-run wizard: connect Hive to Claude Code" width="360">
+  <img src="docs/screenshots/onboarding-done.png" alt="First-run wizard: all set" width="360">
+  <img src="docs/screenshots/team-tab.png" alt="Team tab: ready team, work mode" width="360">
+  <img src="docs/screenshots/team-agents.png" alt="Team tab: agents and skills" width="360">
 </p>
 
 **Platforms:** macOS (x64 dmg), Windows (exe) and Linux (AppImage, .deb — see [Install](#linux-from-030)).
