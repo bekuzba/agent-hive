@@ -61,7 +61,7 @@ test('apply: пишет агентов, навыки, блок CLAUDE.md и ко
     assert.equal(r.ok, true);
     assert.equal(r.instructions, 'created');
     const mgr = read(dir, '.claude', 'agents', 'planner.md');
-    assert.match(mgr, /^---\nname: planner\ndescription: ".+"\ntools: Read, Grep, Glob\nskills:\n {2}- task-breakdown\n---\n<!-- hive:managed -->/);
+    assert.match(mgr, /^---\nname: planner\ndescription: ".+"\ntools: Read, Grep, Glob\nskills:\n {2}- task-breakdown\n(?: {2}- .+\n)*---\n<!-- hive:managed -->/);
     assert.ok(!/^model:/m.test(mgr), 'inherit не пишем');
     assert.match(read(dir, '.claude', 'agents', 'executor.md'), /^model: sonnet$/m);
     assert.ok(!/^tools:/m.test(read(dir, '.claude', 'agents', 'executor.md')), 'all = без поля tools');
@@ -229,13 +229,13 @@ test('шаблоны: 19 агентов, у каждого навыки из б�
   }
 });
 
-test('шаблоны: все 19 агентов и 11 навыков записываются целиком', () => {
+test('шаблоны: все 19 агентов и 30 навыков записываются целиком', () => {
   const { dir, cleanup } = proj();
   try {
     const pr = presets('en');
     const r = team.apply({ skills: pr.skills, agents: pr.agents }, { scope: 'project', dir });
     assert.equal(r.ok, true);
-    assert.equal(r.written.length, 30);
+    assert.equal(r.written.length, 49);
     assert.equal(r.skipped.length, 0);
   } finally { cleanup(); }
 });
