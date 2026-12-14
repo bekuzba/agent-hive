@@ -98,13 +98,38 @@ body.role-panel .panel { width: 100vw; height: 100vh; }
 .team-input { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border);
   color: var(--text-1); font: inherit; font-size: var(--fs-md); user-select: text; }
 .team-input--area { resize: vertical; line-height: var(--lh-tight); }
-.team-input:focus-visible { outline: none; border-color: rgba(242,169,59,.7); }
+.team-input:focus-visible { outline: none; border-color: rgba(242,169,59,.7); box-shadow: var(--focus-ring); }
+.team-item:focus-visible, .team-mode:focus-visible, .team-tpl button:focus-visible, .team-select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.team-check input:focus-visible { outline: 2px solid var(--c-brand); outline-offset: 2px; }
+.team-label__btns { gap: var(--sp-2); }
 .team-check { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); color: var(--text-2); }
 .team-check input { margin-top: 2px; accent-color: var(--c-brand); }
 .team-check b { color: var(--text-1); font-weight: var(--fw-medium); }
 .team-actions { display: flex; justify-content: space-between; gap: var(--sp-2); }
 .team-danger { color: var(--c-danger); }
 .team-modes { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 4px; }
-.team-mode { align-items: center; text-align: center; }
+.team-mode { align-items: flex-start; text-align: left; }
+.team-intro { margin-bottom: var(--sp-2); }
+.team-adv { margin: var(--sp-2) 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .team-mode-hint { margin-bottom: var(--sp-2); }
 .team-tpl { max-height: 220px; overflow-y: auto; }
+
+/* Мастер первого запуска (UX-ревью): три шага с прогрессом. */
+.ux-prog { height: 4px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.ux-prog > i { display: block; height: 100%; background: var(--c-brand); transition: width var(--dur-base) var(--ease-out); }
+.ux-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.ux-step { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: var(--sp-3); align-items: start; padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md); background: var(--surface-1); border: 1px solid var(--border); }
+.ux-step.is-now { border-color: rgba(242, 169, 59, 0.6); background: var(--c-brand-soft); }
+.ux-step.is-done { opacity: 0.75; }
+.ux-step__n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: var(--fs-sm); font-weight: var(--fw-semibold);
+  background: var(--surface-3); color: var(--text-1); }
+.ux-step.is-now .ux-step__n { background: var(--c-brand); color: var(--c-on-brand); }
+.ux-step.is-done .ux-step__n { background: var(--c-done); color: #0D2A1B; }
+.ux-step .btn { margin-top: var(--sp-2); margin-right: var(--sp-1); }
+.ux-more { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--text-2); }
+.ux-more summary { cursor: pointer; width: max-content; border-radius: var(--r-xs); }
+.ux-more summary:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.panel--compact .ux-step { padding: var(--sp-1) var(--sp-2); }
+
+.q-card__why { font-size: var(--fs-sm); color: var(--text-2); line-height: var(--lh-tight); margin-bottom: var(--sp-1); }
