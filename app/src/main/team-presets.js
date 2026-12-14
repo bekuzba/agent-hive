@@ -2,8 +2,7 @@
 // Шаблоны «команды»: агенты, навыки и режимы работы. Тексты — en и ru (остальные языки берут en).
 // 19 агентов (аналитик … писатель) и 11 базовых навыков; у каждого агента навыки уже прописаны.
 
-const fs = require('fs');
-const path = require('path');
+const { AGENT_EN, SKILL_EN } = require('./team-library');
 
 const MODES = ['solo', 'delegate', 'pipeline', 'review'];
 
@@ -131,18 +130,17 @@ const SKILLS = [
 
 const STARTER = ['planner', 'designer', 'executor', 'qa-tester'];
 
-// Полные английские инструкции агентов лежат в team-agents/<key>.md; короткие тексты выше — запасной вариант и русская версия.
-function fullPrompt(key, fallback) {
-  try { return fs.readFileSync(path.join(__dirname, 'team-agents', key + '.md'), 'utf8').trim(); } catch { return fallback; }
-}
-
 const AGENT_PRESETS = { en: [], ru: [] };
 for (const [key, model, tools, skills, en, ru] of AGENTS) {
-  AGENT_PRESETS.en.push({ key, name: key, description: en[0], model, tools, skills, prompt: fullPrompt(key, en[1]) });
-  AGENT_PRESETS.ru.push({ key, name: key, description: ru[0], model, tools, skills, prompt: ru[1] });
+  const lib = AGENT_EN[key];
+  const sk = lib ? lib[2] : skills;
+  AGENT_PRESETS.en.push({ key, name: key, description: lib ? lib[0] : en[0], model, tools, skills: sk, prompt: lib ? lib[1] : en[1] });
+  AGENT_PRESETS.ru.push({ key, name: key, description: ru[0], model, tools, skills: sk, prompt: ru[1] });
 }
-const SKILL_PRESETS = { en: SKILLS.map(([name, en]) => ({ name, description: en[0], body: en[1] })),
-  ru: SKILLS.map(([name, , ru]) => ({ name, description: ru[0], body: ru[1] })) };
+// Новые навыки из team-library.js только на английском: русская версия берёт их как есть.
+const EXTRA = Object.entries(SKILL_EN).map(([name, [description, body]]) => ({ name, description, body }));
+const SKILL_PRESETS = { en: [...SKILLS.map(([name, en]) => ({ name, description: en[0], body: en[1] })), ...EXTRA],
+  ru: [...SKILLS.map(([name, , ru]) => ({ name, description: ru[0], body: ru[1] })), ...EXTRA] };
 
 const pick = (table, lang) => table[lang === 'ru' ? 'ru' : 'en'];
 

@@ -4,6 +4,10 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Changed
+- New logo: a bee replaces the honeycomb glyph in the orb, the panel header and the app icon (tray icons unchanged for now).
+- Team tab: all 19 agent templates now have detailed English instructions, and 19 new skill templates were added (30 in total).
+
 ## [0.4.0] — 2026-12-10
 
 New **Team** tab, resizable panel, session replies in the card, and Windows freeze fixes. After updating, press **Connect** once in Settings if hooks look outdated.
