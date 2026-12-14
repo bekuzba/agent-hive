@@ -147,10 +147,13 @@ function overall() {
   const done = count('done');
   const questions = S.questions.length;
   const state = questions ? 'question' : working ? 'working' : done ? 'done' : 'idle';
-  return { state, working, waiting: count('question'), idle: count('idle'), done, questions };
+  const longWait = !questions && working > 0 &&
+    S.sessions.filter((s) => s.state === 'working').every((s) => s.since && Date.now() - s.since > LONG_WAIT_MS);
+  return { state, longWait, working, waiting: count('question'), idle: count('idle'), done, questions };
 }
 
-const STATES = ['is-idle', 'is-working', 'is-question', 'is-done'];
+const STATES = ['is-idle', 'is-working', 'is-question', 'is-done', 'is-wait', 'is-error'];
+const LONG_WAIT_MS = 5 * 60 * 1000; // «долго ждём»: все работающие сессии без новостей дольше 5 минут
 function setStateClass(el, st) {
   el.classList.remove(...STATES);
   el.classList.add(`is-${st}`);
@@ -159,14 +162,14 @@ function setStateClass(el, st) {
 function renderOrb() {
   const o = overall();
   const orb = $('orb');
-  setStateClass(orb, o.state);
+  setStateClass(orb, o.longWait ? 'wait' : o.state);
   orb.classList.toggle('orb--s', S.prefs.iconSize === 's');
   orb.classList.toggle('orb--l', S.prefs.iconSize === 'l');
   const badge = $('orb-badge');
   // «Готово» — отдельная метка внизу слева (.has-done), кольцо — по приоритету (SPEC §11.1).
   orb.classList.toggle('has-done', o.done > 0);
-  const count = o.state === 'question' ? '?' : o.working > 99 ? '99+' : o.working ? String(o.working) : '';
-  setHTML(badge, esc(count));
+  const count = o.state === 'question' ? '?' : o.working > 9 ? '9+' : o.working ? String(o.working) : '';
+  setHTML(badge, o.longWait ? '' : esc(count));
   orb.classList.toggle('has-count', !!count);
   const label = o.state === 'question' ? t('orb.question')
     : o.state === 'working' ? t('orb.working', { count: o.working })
@@ -1275,11 +1278,13 @@ function init() {
   const onState = (s) => { S = s; if (s.claude && s.claude.installed) { ui.installing = false; ui.installError = null; } trackQuestions(); autoOpenReply(); render(); };
   widget.onState(onState);
   widget.getState().then(onState);
+  let orbTick = 0;
   // Часы: обновляем только текст времени; HTML меняется лишь при смене «призраков».
   setInterval(() => {
     if (!S) return;
     if (tickGhosts()) render();
     else if (ui.expanded) tickTimes();
+    if (++orbTick % 15 === 0) renderOrb(); // «долго ждём» наступает со временем, без нового события
   }, 1000);
 }
 

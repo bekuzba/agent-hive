@@ -118,10 +118,10 @@ test('геометрия: панель раскрывается к центру 
   const wa = { x: 0, y: 25, width: 1440, height: 875 };
   const tr = computeExpandedBounds({ x: 1350, y: 50 }, wa);
   assert.equal(tr.anchor, 'top-right');
-  assert.deepEqual(tr.bounds, { x: 1350 + 68 - 360, y: 50, width: 360, height: 480 });
+  assert.deepEqual(tr.bounds, { x: 1350 + 84 - 360, y: 50, width: 360, height: 480 });
   const bl = computeExpandedBounds({ x: 10, y: 800 }, wa);
   assert.equal(bl.anchor, 'bottom-left');
-  assert.deepEqual(bl.bounds, { x: 10, y: 800 + 68 - 480, width: 360, height: 480 });
+  assert.deepEqual(bl.bounds, { x: 10, y: 800 + 84 - 480, width: 360, height: 480 });
   const small = computeExpandedBounds({ x: 0, y: 25 }, { x: 0, y: 25, width: 300, height: 400 });
   assert.deepEqual(small.bounds, { x: 0, y: 25, width: 300, height: 400 }); // не помещается — ужимается до workArea
 });

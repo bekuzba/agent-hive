@@ -1138,3 +1138,39 @@
 .welcome__logo { background: none; border-radius: 0; width: 44px; }
 .welcome__logo svg { width: 44px; height: 40px; }
 .nav__status .nav__status-logo { width: 24px; height: 22px; }
+/* ==========================================================================
+   32. v5: индикаторы маскота — облачко-«мысль» (направление A, дизайн-система → «Индикаторы маскота»)
+   Число сессий, «?» и галочка живут в облачке над правым верхним краем головы вместо углового бейджа.
+   Окно иконки стало больше на 16 px (орб + 2 × 16), чтобы облачко не обрезалось.
+   Новые лица: .is-error, .is-wait (работает дольше 5 минут), очки .is-trusted («всегда разрешать»).
+   ========================================================================== */
+:root { --orb-window-pad: 16px; }
+.orb { --cloud-w: 32px; --cloud-h: 28px; --cloud-bg: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 46 40%22><g fill=%22%232B1A0C%22 stroke=%22%232B1A0C%22 stroke-width=%223.6%22><circle cx=%225%22 cy=%2235%22 r=%222.6%22/><circle cx=%2211%22 cy=%2230%22 r=%223.6%22/><circle cx=%2219%22 cy=%2219%22 r=%228%22/><circle cx=%2237%22 cy=%2219%22 r=%228%22/><circle cx=%2228%22 cy=%2212%22 r=%2210%22/><circle cx=%2228%22 cy=%2222%22 r=%228%22/></g><g fill=%22%23F3EFEA%22><circle cx=%225%22 cy=%2235%22 r=%222.6%22/><circle cx=%2211%22 cy=%2230%22 r=%223.6%22/><circle cx=%2219%22 cy=%2219%22 r=%228%22/><circle cx=%2237%22 cy=%2219%22 r=%228%22/><circle cx=%2228%22 cy=%2212%22 r=%2210%22/><circle cx=%2228%22 cy=%2222%22 r=%228%22/></g></svg>"); }
+.orb--s { --cloud-w: 28px; --cloud-h: 24px; }
+.orb--l { --cloud-w: 38px; --cloud-h: 33px; }
+.orb .orb__badge, .orb.is-question .orb__badge, .orb--s .orb__badge, .orb--l .orb__badge {
+  top: auto; left: 58%; right: auto; bottom: 72%;
+  width: var(--cloud-w); min-width: 0; height: var(--cloud-h); padding: 0 0 calc(var(--cloud-h) * .12) calc(var(--cloud-w) * .2);
+  box-sizing: border-box; border-radius: 0; box-shadow: none;
+  background: var(--cloud-bg) center / 100% 100% no-repeat; color: #2B1A0C;
+  display: grid; place-items: center; font-size: 11px; font-weight: 800; line-height: 1;
+  pointer-events: none; transform-origin: 20% 90%;
+}
+.orb--s .orb__badge { font-size: 10px; } .orb--l .orb__badge { font-size: 13px; }
+.orb:not(.has-count) .orb__badge { display: none; }
+.orb.has-count .orb__badge { animation: cw-pop var(--dur-slow) var(--ease-out); }
+.orb.is-question .orb__badge { --cloud-bg: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 46 40%22><g fill=%22%232B1A0C%22 stroke=%22%232B1A0C%22 stroke-width=%223.6%22><circle cx=%225%22 cy=%2235%22 r=%222.6%22/><circle cx=%2211%22 cy=%2230%22 r=%223.6%22/><circle cx=%2219%22 cy=%2219%22 r=%228%22/><circle cx=%2237%22 cy=%2219%22 r=%228%22/><circle cx=%2228%22 cy=%2212%22 r=%2210%22/><circle cx=%2228%22 cy=%2222%22 r=%228%22/></g><g fill=%22%238B7CF6%22><circle cx=%225%22 cy=%2235%22 r=%222.6%22/><circle cx=%2211%22 cy=%2230%22 r=%223.6%22/><circle cx=%2219%22 cy=%2219%22 r=%228%22/><circle cx=%2237%22 cy=%2219%22 r=%228%22/><circle cx=%2228%22 cy=%2212%22 r=%2210%22/><circle cx=%2228%22 cy=%2222%22 r=%228%22/></g></svg>"); background: var(--cloud-bg) center / 100% 100% no-repeat; color: #2B1A0C; }
+.orb.is-error .orb__badge   { --cloud-bg: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 46 40%22><g fill=%22%232B1A0C%22 stroke=%22%232B1A0C%22 stroke-width=%223.6%22><circle cx=%225%22 cy=%2235%22 r=%222.6%22/><circle cx=%2211%22 cy=%2230%22 r=%223.6%22/><circle cx=%2219%22 cy=%2219%22 r=%228%22/><circle cx=%2237%22 cy=%2219%22 r=%228%22/><circle cx=%2228%22 cy=%2212%22 r=%2210%22/><circle cx=%2228%22 cy=%2222%22 r=%228%22/></g><g fill=%22%23E5675C%22><circle cx=%225%22 cy=%2235%22 r=%222.6%22/><circle cx=%2211%22 cy=%2230%22 r=%223.6%22/><circle cx=%2219%22 cy=%2219%22 r=%228%22/><circle cx=%2237%22 cy=%2219%22 r=%228%22/><circle cx=%2228%22 cy=%2212%22 r=%2210%22/><circle cx=%2228%22 cy=%2222%22 r=%228%22/></g></svg>"); background: var(--cloud-bg) center / 100% 100% no-repeat; }
+.orb.is-wait .orb__badge    { background: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 46 40%22><g fill=%22%232B1A0C%22 stroke=%22%232B1A0C%22 stroke-width=%223.6%22><circle cx=%225%22 cy=%2235%22 r=%222.6%22/><circle cx=%2211%22 cy=%2230%22 r=%223.6%22/><circle cx=%2219%22 cy=%2219%22 r=%228%22/><circle cx=%2237%22 cy=%2219%22 r=%228%22/><circle cx=%2228%22 cy=%2212%22 r=%2210%22/><circle cx=%2228%22 cy=%2222%22 r=%228%22/></g><g fill=%22%23F3EFEA%22><circle cx=%225%22 cy=%2235%22 r=%222.6%22/><circle cx=%2211%22 cy=%2230%22 r=%223.6%22/><circle cx=%2219%22 cy=%2219%22 r=%228%22/><circle cx=%2237%22 cy=%2219%22 r=%228%22/><circle cx=%2228%22 cy=%2212%22 r=%2210%22/><circle cx=%2228%22 cy=%2222%22 r=%228%22/></g><g fill=%22%232B1A0C%22><circle cx=%2221%22 cy=%2219%22 r=%222.2%22/><circle cx=%2228%22 cy=%2219%22 r=%222.2%22/><circle cx=%2235%22 cy=%2219%22 r=%222.2%22/></g></svg>") center / 100% 100% no-repeat; font-size: 0; }
+/* «Готово»: то же облачко с галочкой; отдельная зелёная метка внизу слева остаётся для «готово при других состояниях» */
+.orb.is-done .orb__badge { display: block; background: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 46 40%22><g fill=%22%232B1A0C%22 stroke=%22%232B1A0C%22 stroke-width=%223.6%22><circle cx=%225%22 cy=%2235%22 r=%222.6%22/><circle cx=%2211%22 cy=%2230%22 r=%223.6%22/><circle cx=%2219%22 cy=%2219%22 r=%228%22/><circle cx=%2237%22 cy=%2219%22 r=%228%22/><circle cx=%2228%22 cy=%2212%22 r=%2210%22/><circle cx=%2228%22 cy=%2222%22 r=%228%22/></g><g fill=%22%233FB97A%22><circle cx=%225%22 cy=%2235%22 r=%222.6%22/><circle cx=%2211%22 cy=%2230%22 r=%223.6%22/><circle cx=%2219%22 cy=%2219%22 r=%228%22/><circle cx=%2237%22 cy=%2219%22 r=%228%22/><circle cx=%2228%22 cy=%2212%22 r=%2210%22/><circle cx=%2228%22 cy=%2222%22 r=%228%22/></g><path d=%22M20 20L26 26L37 13%22 fill=%22none%22 stroke=%22%232B1A0C%22 stroke-width=%223.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>") center / 100% 100% no-repeat; font-size: 0; }
+.orb.is-done .orb__done { display: none; }
+
+/* Лица: ошибка, долгое ожидание, очки */
+.mk-f--error { display: var(--f-error, none); }
+.mk-f--wait  { display: var(--f-wait, none); }
+.mk-glasses  { display: none; }
+.orb, .nav__status { --f-error: none; --f-wait: none; }
+.orb.is-error, .nav__status.is-error { --f-idle: none; --f-working: none; --f-question: none; --f-done: none; --f-error: inline; --mk-outline: var(--c-danger); --mk-sw: 5; }
+.orb.is-wait, .nav__status.is-wait   { --f-idle: none; --f-working: none; --f-wait: inline; --mk-outline: var(--c-working); --mk-sw: 5; }
+.orb.is-trusted .mk-glasses, .nav__status.is-trusted .mk-glasses { display: inline; }

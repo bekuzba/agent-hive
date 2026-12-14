@@ -57,7 +57,7 @@ test('геометрия: иконка у края, панель не помещ
 test('смена размера иконки сохраняет центр', () => {
   const pos = { x: 1000, y: 100 };
   const c = (p, w) => [p.x + w / 2, p.y + w / 2];
-  for (const [a, b] of [[68, 60], [68, 80], [60, 80], [80, 60]]) {
+  for (const [a, b] of [[84, 76], [84, 96], [76, 96], [96, 76]]) {
     assert.deepEqual(c(resizeKeepingCenter(pos, a, b), b), c(pos, a));
   }
 });
@@ -83,8 +83,13 @@ test('настройки панели: значения по умолчанию 
 
 test('B-05: окно иконки вмещает бейдж и метку «готово» с вырезом (без scale при hover)', () => {
   for (const [id, { orb, window: w }] of Object.entries(ICON_SIZES)) {
-    const reach = orb / 2 + 5 + 2; // центр → внешний край выреза бейджа (-5 px + 2 px)
-    assert.ok(reach <= w / 2, `${id}: ${reach} > ${w / 2}`);
+    // облачко: ~58% ширины головы + своя ширина справа, и вся высота над головой (см. widget.css §32)
+    const cloudW = orb >= 64 ? 38 : orb <= 44 ? 28 : 32;
+    const cloudH = orb >= 64 ? 33 : orb <= 44 ? 24 : 28;
+    const right = orb * 0.58 + cloudW - orb;       // насколько облачко выступает вправо
+    const top = cloudH - orb * 0.28;               // насколько выступает вверх
+    const pad = (w - orb) / 2;
+    assert.ok(right <= pad && top <= pad, `${id}: right ${right}, top ${top}, pad ${pad}`);
   }
 });
 
