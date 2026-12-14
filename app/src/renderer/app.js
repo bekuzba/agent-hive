@@ -331,7 +331,7 @@ function questionTitle(q) {
 }
 
 function openTerminalLabel() {
-  return L.lang === 'ja' || S.prefs.panelSize === 'compact' ? t('q.openTerminalShort') : t('q.openTerminal');
+  return t('q.openTerminalShort');   // длинная подпись «Ответить в терминале» не помещается рядом с «Нет / Да»
 }
 
 // DEV-22: «Да ▾» только если Claude Code прислал варианты (permission_suggestions); иначе — обычная кнопка.
@@ -351,8 +351,8 @@ function allowMenu(q) {
   const rows = [item('data-act="allow"', t('q.yesOnce'))];
   for (const o of always) {
     const where = o.dest === 'session' ? '' : (o.dest === 'userSettings' ? DEST_FILE.userSettings : shortPath(q.sessionCwd) || DEST_FILE[o.dest]);
-    const hint = where ? t('q.yesAlwaysHint', { rule: `\u0001${o.rule}\u0002`, path: where }) : `\u0001${o.rule}\u0002`;
-    rows.push(item(`data-act="allow-opt" data-opt="${q.options.indexOf(o)}"`, t('q.yesAlways'), esc(hint).replace('\u0001', '<span class="code">').replace('\u0002', '</span>')));
+    const hint = where && o.dest !== 'session' ? t('q.yesAlwaysHint', { rule: `\u0001${o.rule}\u0002`, path: where }) : `\u0001${o.rule}\u0002`;
+    rows.push(item(`data-act="allow-opt" data-opt="${q.options.indexOf(o)}"`, o.dest === 'session' ? t('q.yesSession') : t('q.yesAlways'), esc(hint).replace('\u0001', '<span class="code">').replace('\u0002', '</span>')));
   }
   if (edits.length) {
     rows.push('<li class="pop-menu__sep" role="separator"></li>');
@@ -376,6 +376,7 @@ function questionCard(q) {
         <span class="q-card__title">${esc(questionTitle(q))}</span>
         ${src}
       </header>
+      ${S.prefs.panelSize === 'compact' ? '' : `<div class="q-card__why">${esc(t(String(q.title).replace(/^q\./, 'q.why.'), { tool: q.tool }))}</div>`}
       ${subject ? `<div class="${subjCls}" data-subject="${esc(q.id)}" title="${esc(subject)}">${esc(subject)}</div>` : ''}
       ${errHtml}
       <div class="q-card__actions">
@@ -433,19 +434,51 @@ function hooksErrorText() {
   return ui.hooksError || (S.hooks.status === 'error' ? errText(S.hooks.error) : null);
 }
 
-// Первый запуск (D-18, SPEC §14.3): карточка один раз, «Понятно» закрывает навсегда.
+// Первый запуск (D-18, SPEC §14.3; UX-ревью): мастер из трёх шагов вместо списка.
+// Шаги: 1 Claude Code установлен, 2 Hive соединён с Claude Code, 3 связь работает (появилась сессия).
+// Закрыть можно в любой момент («Пропустить»); если соединения нет, остаётся плашка hooks-banner.
+function welcomeSteps() {
+  const missing = !!(S.claude && S.claude.installed === false);
+  const hooked = S.hooks.status === 'installed';
+  const verified = hooked && S.sessions.length > 0;
+  return [
+    { id: 'claude', done: !missing },
+    { id: 'hooks', done: hooked },
+    { id: 'verify', done: verified },
+  ];
+}
+
 function welcomeCard() {
   const compact = S.prefs.panelSize === 'compact';
-  const hooked = S.hooks.status === 'installed';
-  const item = (ic, title, text, extra = '', cls = '') => `<li class="welcome__item${cls}">${icon(ic, 'icon')}<div><div class="welcome__item-title">${esc(title)}</div><div class="welcome__item-text">${esc(text)}</div>${extra}</div></li>`;
-  const hooksItem = hooked
-    ? item('i-check', t('welcome.hooksDoneTitle'), t('welcome.hooksDoneText'), '', ' is-done')
-    : item('i-plug', t('welcome.hooksTitle'), t('welcome.hooksText'), `<button class="btn btn--primary btn--sm" data-act="install-hooks" ${ui.hooksBusy ? 'disabled' : ''}>${esc(t('welcome.hooksConnect'))}</button>`);
+  const steps = welcomeSteps();
+  const doneCount = steps.filter((x) => x.done).length;
+  const cur = steps.findIndex((x) => !x.done);   // -1: всё готово
+  const all = cur === -1;
+  const num = (i) => (steps[i].done ? icon('i-check', 'icon icon--xs') : String(i + 1));
+  const li = (i, title, text, extra = '') => `<li class="ux-step${steps[i].done ? ' is-done' : i === cur ? ' is-now' : ''}"><span class="ux-step__n">${num(i)}</span><div><div class="welcome__item-title">${esc(title)}</div><div class="welcome__item-text">${esc(text)}</div>${extra}</div></li>`;
+  const term = currentTerminal();
+  const step1 = steps[0].done
+    ? li(0, t('welcome.step1Title'), t('welcome.step1Text'))
+    : li(0, t('welcome.step1MissingTitle'), t('welcome.step1MissingText'),
+      `${ui.installError ? `<div class="inline-error">${icon('i-alert', 'icon icon--sm')}<span>${esc(ui.installError)}</span></div>` : ''}
+       <button class="btn btn--primary btn--sm" data-act="install-claude" ${ui.installing || !term ? 'disabled' : ''}>${esc(t('claude.install'))}</button>
+       <button class="btn btn--ghost btn--sm" data-act="recheck-claude">${esc(t('claude.recheck'))}</button>
+       ${ui.installing ? `<div class="welcome__item-text">${esc(t('claude.installHint'))}</div>` : ''}`);
+  const step2 = steps[1].done
+    ? li(1, t('welcome.hooksDoneTitle'), t('welcome.hooksDoneText'))
+    : li(1, t('welcome.hooksTitle'), t('welcome.hooksText'),
+      `<button class="btn btn--primary btn--sm" data-act="install-hooks" ${ui.hooksBusy ? 'disabled' : ''}>${esc(t('welcome.hooksConnect'))}</button>
+       <details class="ux-more"><summary>${esc(t('welcome.moreLink'))}</summary><div class="welcome__item-text">${esc(t('welcome.moreText'))}</div></details>`);
+  const step3 = steps[2].done
+    ? li(2, t('welcome.step3DoneTitle'), t('welcome.step3DoneText'))
+    : li(2, t('welcome.step3Title'), t('welcome.step3Text'));
+  const title = all ? t('welcome.allDoneTitle') : t('welcome.title');
   return `<section class="welcome" aria-label="${esc(t('welcome.title'))}">
     <div class="welcome__head"><span class="welcome__logo"><svg><use href="#logo"/></svg></span>
-      <div><div class="welcome__title">${esc(t('welcome.title'))}</div>${compact ? '' : `<div class="welcome__sub">${esc(t('welcome.sub'))}</div>`}</div></div>
-    <ul class="welcome__list">${item('i-open', t('welcome.iconTitle'), t('welcome.iconText'))}${item('i-pin', t('welcome.openTitle'), t('welcome.openText'))}${hooksItem}</ul>
-    <div class="welcome__foot">${compact ? '<span></span>' : `<span class="welcome__once">${esc(t('welcome.once'))}</span>`}<button class="btn btn--secondary btn--sm" data-act="welcome-ok">${esc(t('welcome.gotIt'))}</button></div>
+      <div><div class="welcome__title">${esc(title)}</div>${compact ? '' : `<div class="welcome__sub">${esc(t('welcome.sub'))}</div>`}</div></div>
+    <div class="ux-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${doneCount}" aria-label="${esc(t('welcome.progress', { done: doneCount, total: steps.length }))}"><i style="width:${Math.round(doneCount / steps.length * 100)}%"></i></div>
+    <ol class="ux-steps">${step1}${step2}${step3}</ol>
+    <div class="welcome__foot">${compact ? '<span></span>' : `<span class="welcome__once">${esc(t('welcome.progress', { done: doneCount, total: steps.length }))}</span>`}<button class="btn ${all ? 'btn--primary' : 'btn--ghost'} btn--sm" data-act="welcome-ok">${esc(all ? t('welcome.gotIt') : t('welcome.skip'))}</button></div>
   </section>`;
 }
 
@@ -477,7 +510,7 @@ function renderStatus() {
       <button class="btn btn--primary btn--sm" data-act="install-hooks" ${ui.hooksBusy ? 'disabled' : ''}>${esc(t('hooks.connect'))}</button>
     </div>`;
   }
-  if (S.serverError) html += `<div class="inline-error">${icon('i-alert', 'icon icon--sm')}<span>${esc(S.serverError)}</span></div>`;
+  if (S.serverError) html += `<div class="inline-error">${icon('i-alert', 'icon icon--sm')}<span>${esc(t('err.server', { reason: String(S.serverError).replace(/^HTTP server failed to start: /, '') }))}</span></div>`;
 
   // Карточки вопросов: ответившие/истёкшие «призраки» + живые, старые первыми.
   const cards = [];
@@ -501,7 +534,11 @@ function renderStatus() {
       <div class="empty__art">${icon('i-moon', '')}</div>
       <div class="empty__title">${esc(t('empty.title'))}</div>
       <div class="empty__text">${esc(t('empty.text'))}</div>
-      <button class="btn btn--secondary" data-act="new-session">${icon('i-terminal', 'icon icon--sm')}${esc(t('empty.newSession'))}</button>
+      ${claudeMissing() ? `<div class="claude-missing"><div class="claude-missing__head">${icon('i-alert', 'icon icon--sm')}<b>${esc(t('welcome.step1MissingTitle'))}</b></div>
+        <div class="claude-missing__text">${esc(t('welcome.step1MissingText'))}</div>
+        <div class="claude-missing__actions"><button class="btn btn--primary btn--sm" data-act="install-claude" ${ui.installing || !currentTerminal() ? 'disabled' : ''}>${esc(t('claude.install'))}</button><button class="btn btn--ghost btn--sm" data-act="recheck-claude">${esc(t('claude.recheck'))}</button></div>
+        ${ui.installing ? `<div class="claude-missing__hint">${esc(t('claude.installHint'))}</div>` : ''}</div>`
+      : `<button class="btn btn--primary" data-act="new-session">${icon('i-terminal', 'icon icon--sm')}${esc(t('empty.newSession'))}</button>`}
     </div>`;
   }
   if (ui.openSession && !sessions.some((s) => s.id === ui.openSession)) ui.openSession = null;
