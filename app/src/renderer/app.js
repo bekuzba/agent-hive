@@ -153,6 +153,8 @@ function overall() {
 }
 
 const STATES = ['is-idle', 'is-working', 'is-question', 'is-done', 'is-wait', 'is-error'];
+const YAWN_AFTER_MS = 10 * 60 * 1000; // простой дольше 10 минут: маскот зевает
+let idleSince = Date.now();
 const LONG_WAIT_MS = 5 * 60 * 1000; // «долго ждём»: все работающие сессии без новостей дольше 5 минут
 function setStateClass(el, st) {
   el.classList.remove(...STATES);
@@ -163,6 +165,8 @@ function renderOrb() {
   const o = overall();
   const orb = $('orb');
   setStateClass(orb, o.longWait ? 'wait' : o.state);
+  if (o.state !== 'idle' || o.longWait) idleSince = Date.now();
+  orb.classList.toggle('is-yawn', o.state === 'idle' && Date.now() - idleSince >= YAWN_AFTER_MS);
   orb.classList.toggle('orb--s', S.prefs.iconSize === 's');
   orb.classList.toggle('orb--l', S.prefs.iconSize === 'l');
   const badge = $('orb-badge');

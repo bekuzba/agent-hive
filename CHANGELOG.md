@@ -6,6 +6,7 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ### Changed
 - Orb status indicators: the session count, "?" and the done check now appear in a thought-bubble cloud above the mascot's head instead of a corner badge. The icon window is 16 px larger so the cloud is never clipped.
+- The mascot yawns after 10 minutes of idle (no sessions, not in Do Not Disturb).
 - New mascot faces: long wait (a working session with no news for 5+ minutes, shown with a dots cloud), error and "always allow" glasses. Error and glasses are in the design and CSS but not wired to data yet.
 
 ## [0.5.0] — 2026-12-14

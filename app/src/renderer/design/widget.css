@@ -1174,3 +1174,12 @@
 .orb.is-error, .nav__status.is-error { --f-idle: none; --f-working: none; --f-question: none; --f-done: none; --f-error: inline; --mk-outline: var(--c-danger); --mk-sw: 5; }
 .orb.is-wait, .nav__status.is-wait   { --f-idle: none; --f-working: none; --f-wait: inline; --mk-outline: var(--c-working); --mk-sw: 5; }
 .orb.is-trusted .mk-glasses, .nav__status.is-trusted .mk-glasses { display: inline; }
+
+/* Зевает: простой 10+ минут без задач (v5) */
+.mk-f--yawn { display: var(--f-yawn, none); }
+.orb, .nav__status { --f-yawn: none; }
+.orb.is-yawn, .nav__status.is-yawn { --f-idle: none; --f-yawn: inline; }
+.orb.is-muted.is-yawn { --f-yawn: none; }
+.mk-yawn-mouth { transform-box: fill-box; transform-origin: 50% 20%; animation: cw-yawn 3.2s ease-in-out infinite; }
+@keyframes cw-yawn { 0%, 15%, 100% { transform: scale(.55, .35); } 45%, 70% { transform: scale(1, 1); } }
+@media (prefers-reduced-motion: reduce) { .mk-yawn-mouth { animation: none; } }
