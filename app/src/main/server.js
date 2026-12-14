@@ -93,6 +93,8 @@ class HookServer extends EventEmitter {
       if (aborted) return;
       let payload = null;
       try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { payload = null; }
+      const prov = String(req.headers['x-hive-provider'] || '');
+      if (payload && typeof payload === 'object' && /^[a-z]{2,20}$/.test(prov)) payload.provider = prov;
       if (debug) { this.emit('debug', payload || {}, (body) => this._reply(res, 200, JSON.stringify(body))); return; }
       if (url === '/event') {
         this._reply(res, 200);
