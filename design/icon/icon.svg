@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Hive — иконка приложения, пчела в соте-круге (вариант C). Плитка 824×824, поля 100, радиус 185. -->
+  <!-- Hive — иконка приложения, глазки и усики на янтарной плитке. Плитка 824×824, поля 100, радиус 185. -->
   <defs>
     <radialGradient id="bg" cx="30%" cy="20%" r="120%"><stop offset="0" stop-color="#FFC25A"/><stop offset=".55" stop-color="#F2A93B"/><stop offset="1" stop-color="#E0922A"/></radialGradient>
     <linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
