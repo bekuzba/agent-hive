@@ -4,6 +4,9 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Changed
+- Session helpers (subagents) now show inside their own session: a count chip on the row and a short list under it (3 newest + "+N more"). The bottom "Agents" bar only appears for helpers whose session isn't in the list.
+
 ## [0.5.0] — 2026-12-14
 
 New mascot, a friendlier first run, and lighter rendering.

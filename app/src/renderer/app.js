@@ -310,7 +310,24 @@ function sessionDetails(s) {
   return html + openBtn;
 }
 
+// Помощники (субагенты) этой сессии, новые первыми.
+const HELPERS_SHOWN = 3;
+function sessionHelpers(s) {
+  return s.sessionId ? S.agents.filter((x) => x.sessionId === s.sessionId).sort((a, b) => b.startedAt - a.startedAt) : [];
+}
+function helpersChip(list) {
+  if (!list.length) return '';
+  return `<span class="chip session-row__helpers" title="${esc(t('sd.helpersCount', { count: list.length }))}">${icon('i-agents', 'icon icon--xs')}${list.length}</span>`;
+}
+function helpersList(list) {
+  if (!list.length) return '';
+  const rows = list.slice(0, HELPERS_SHOWN).map((a) => `<li class="session-helper" title="${esc(`${a.type}: ${a.description || ''}`)}"><span class="status-dot is-working"></span><span class="session-helper__desc">${esc(a.description || a.type)}</span><span class="session-helper__time" data-mss="${a.startedAt}"></span></li>`).join('');
+  const more = list.length > HELPERS_SHOWN ? `<li class="session-helpers__more">${esc(t('sd.helpersMore', { count: list.length - HELPERS_SHOWN }))}</li>` : '';
+  return `<ul class="session-helpers" aria-label="${esc(t('sd.agents'))}">${rows}${more}</ul>`;
+}
+
 function sessionRow(s) {
+  const helpers = sessionHelpers(s);
   const mark = s.state === 'done' ? icon('i-check', 'icon done-mark') : `<span class="status-dot is-${s.state}"></span>`;
   const open = ui.openSession === s.id;
   const did = `sd-${String(s.id).replace(/[^\w-]/g, '_')}`;
@@ -321,8 +338,9 @@ function sessionRow(s) {
       <span class="session-row__path" title="${esc(s.cwd)}">${esc(shortPath(s.cwd))}</span>
     </span>
     <span class="session-row__activity">${sessionActivity(s)}</span>
-    <span class="session-row__side">${hostChip(s)}${icon('i-chevron-down', 'icon session-row__chev')}</span>
+    <span class="session-row__side">${helpersChip(helpers)}${hostChip(s)}${icon('i-chevron-down', 'icon session-row__chev')}</span>
   </button>
+  ${helpersList(helpers)}
   <div class="session-details" id="${did}" role="region" aria-label="${esc(s.name)}"><div class="session-details__inner">${open ? sessionDetails(s) : ''}</div></div></li>`;
 }
 
@@ -547,7 +565,11 @@ function renderStatus() {
 
   // Агенты
   const footer = $('agents');
-  const n = S.agents.length;
+  // Помощники сессий показываются в самих строках; в футере — только те, чья сессия не видна в списке.
+  const shown = new Set(S.sessions.map((x) => x.sessionId).filter(Boolean));
+  const orphans = S.agents.filter((a) => !shown.has(a.sessionId));
+  const n = orphans.length;
+  footer.style.display = hasHookData && !n ? 'none' : '';
   if (!n && ui.agentsOpen) ui.agentsOpen = false;
   footer.className = 'agents-footer' + (!hasHookData || !n ? ' agents-footer--empty' : ui.agentsOpen ? ' agents-footer--open' : '');
   let fh;
@@ -559,7 +581,7 @@ function renderStatus() {
       <span class="agents-footer__live"><span class="status-dot is-working"></span></span>
       ${icon('i-chevron-up', 'icon icon--sm agents-footer__chev')}
     </button>
-    <ul class="agents-footer__list">${S.agents.map((a) => `<li class="agent-row" title="${esc(a.description)}">
+    <ul class="agents-footer__list">${orphans.map((a) => `<li class="agent-row" title="${esc(a.description)}">
       <span class="agent-row__desc">${esc(a.description || a.type)}</span>
       <span class="agent-row__time" data-mss="${a.startedAt}"></span>
       <span class="agent-row__meta"><span class="chip">${esc(a.type)}</span><span class="truncate">${esc(a.sessionName)}</span></span>

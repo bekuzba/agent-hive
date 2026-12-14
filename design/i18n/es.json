@@ -263,5 +263,7 @@
   "q.why.openUrl": "Claude quiere abrir una dirección:",
   "q.why.allowTool": "Claude quiere usar la herramienta {{tool}}:",
   "q.yesSession": "Permitir en esta sesión",
-  "err.server": "Hive no pudo iniciar su servidor local, así que las preguntas de Claude no llegarán. Cierra otra copia de Hive o reinicia la app. ({{reason}})"
+  "err.server": "Hive no pudo iniciar su servidor local, así que las preguntas de Claude no llegarán. Cierra otra copia de Hive o reinicia la app. ({{reason}})",
+  "sd.helpersMore": "+{{count}} más",
+  "sd.helpersCount": "Subagentes de la sesión: {{count}}"
 }

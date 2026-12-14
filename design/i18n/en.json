@@ -263,5 +263,7 @@
   "q.why.openUrl": "Claude wants to open an address:",
   "q.why.allowTool": "Claude wants to use the {{tool}} tool:",
   "q.yesSession": "Allow in this session",
-  "err.server": "Hive couldn't start its local server, so Claude's questions won't arrive. Close any other copy of Hive or restart the app. ({{reason}})"
+  "err.server": "Hive couldn't start its local server, so Claude's questions won't arrive. Close any other copy of Hive or restart the app. ({{reason}})",
+  "sd.helpersMore": "+{{count}} more",
+  "sd.helpersCount": "Session helpers: {{count}}"
 }

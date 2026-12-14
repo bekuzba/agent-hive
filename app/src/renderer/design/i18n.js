@@ -249,7 +249,9 @@ window.I18N = {
   "q.why.openUrl": "Claude wants to open an address:",
   "q.why.allowTool": "Claude wants to use the {{tool}} tool:",
   "q.yesSession": "Allow in this session",
-  "err.server": "Hive couldn't start its local server, so Claude's questions won't arrive. Close any other copy of Hive or restart the app. ({{reason}})"
+  "err.server": "Hive couldn't start its local server, so Claude's questions won't arrive. Close any other copy of Hive or restart the app. ({{reason}})",
+  "sd.helpersMore": "+{{count}} more",
+  "sd.helpersCount": "Session helpers: {{count}}"
  },
  "es": {
   "_meta.language": "Español",
@@ -500,7 +502,9 @@ window.I18N = {
   "q.why.openUrl": "Claude quiere abrir una dirección:",
   "q.why.allowTool": "Claude quiere usar la herramienta {{tool}}:",
   "q.yesSession": "Permitir en esta sesión",
-  "err.server": "Hive no pudo iniciar su servidor local, así que las preguntas de Claude no llegarán. Cierra otra copia de Hive o reinicia la app. ({{reason}})"
+  "err.server": "Hive no pudo iniciar su servidor local, así que las preguntas de Claude no llegarán. Cierra otra copia de Hive o reinicia la app. ({{reason}})",
+  "sd.helpersMore": "+{{count}} más",
+  "sd.helpersCount": "Subagentes de la sesión: {{count}}"
  },
  "ja": {
   "_meta.language": "日本語",
@@ -743,7 +747,9 @@ window.I18N = {
   "q.why.openUrl": "Claude がアドレスを開こうとしています：",
   "q.why.allowTool": "Claude が {{tool}} ツールを使おうとしています：",
   "q.yesSession": "このセッションで許可",
-  "err.server": "Hive がローカルサーバーを起動できなかったため、Claude の質問が届きません。別の Hive を閉じるか、アプリを再起動してください。（{{reason}}）"
+  "err.server": "Hive がローカルサーバーを起動できなかったため、Claude の質問が届きません。別の Hive を閉じるか、アプリを再起動してください。（{{reason}}）",
+  "sd.helpersMore": "他 {{count}} 件",
+  "sd.helpersCount": "セッションのサブエージェント: {{count}}"
  },
  "ru": {
   "_meta.language": "Русский",
@@ -1010,7 +1016,9 @@ window.I18N = {
   "q.why.openUrl": "Claude хочет открыть адрес:",
   "q.why.allowTool": "Claude хочет воспользоваться инструментом {{tool}}:",
   "q.yesSession": "Разрешить в этой сессии",
-  "err.server": "Hive не смог запустить локальный сервер, поэтому вопросы Claude не будут приходить. Закройте другую копию Hive или перезапустите приложение. ({{reason}})"
+  "err.server": "Hive не смог запустить локальный сервер, поэтому вопросы Claude не будут приходить. Закройте другую копию Hive или перезапустите приложение. ({{reason}})",
+  "sd.helpersMore": "+{{count}} ещё",
+  "sd.helpersCount": "Помощники сессии: {{count}}"
  },
  "zh-CN": {
   "_meta.language": "简体中文",
@@ -1253,6 +1261,8 @@ window.I18N = {
   "q.why.openUrl": "Claude 想打开一个地址：",
   "q.why.allowTool": "Claude 想使用 {{tool}} 工具：",
   "q.yesSession": "本次会话内允许",
-  "err.server": "Hive 无法启动本地服务，因此收不到 Claude 的提问。请关闭另一个 Hive 或重启应用。（{{reason}}）"
+  "err.server": "Hive 无法启动本地服务，因此收不到 Claude 的提问。请关闭另一个 Hive 或重启应用。（{{reason}}）",
+  "sd.helpersMore": "还有 {{count}} 个",
+  "sd.helpersCount": "会话子代理：{{count}}"
  }
 };

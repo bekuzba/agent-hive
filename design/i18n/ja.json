@@ -255,5 +255,7 @@
   "q.why.openUrl": "Claude がアドレスを開こうとしています：",
   "q.why.allowTool": "Claude が {{tool}} ツールを使おうとしています：",
   "q.yesSession": "このセッションで許可",
-  "err.server": "Hive がローカルサーバーを起動できなかったため、Claude の質問が届きません。別の Hive を閉じるか、アプリを再起動してください。（{{reason}}）"
+  "err.server": "Hive がローカルサーバーを起動できなかったため、Claude の質問が届きません。別の Hive を閉じるか、アプリを再起動してください。（{{reason}}）",
+  "sd.helpersMore": "他 {{count}} 件",
+  "sd.helpersCount": "セッションのサブエージェント: {{count}}"
 }
