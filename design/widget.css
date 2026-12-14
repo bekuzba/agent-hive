@@ -245,9 +245,14 @@
   width: 8px; height: 8px; border-radius: 50%; flex: none;
   background: var(--state-color);
 }
-.status-dot.is-working { box-shadow: 0 0 0 3px var(--c-working-soft); animation: cw-breathe 1.8s ease-in-out infinite; }
+.status-dot { position: relative; }
+.status-dot.is-working { box-shadow: 0 0 0 3px var(--c-working-soft); }
+.status-dot.is-working::after {   /* пульс на композиторе (opacity/transform), а не анимацией box-shadow */
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--c-working-soft); animation: cw-breathe 1.8s ease-in-out infinite;
+}
 .status-dot.is-question { box-shadow: 0 0 0 3px var(--c-question-soft); }
-@keyframes cw-breathe { 50% { box-shadow: 0 0 0 5px rgba(63,185,122,.05); } }
+@keyframes cw-breathe { 50% { transform: scale(1.5); opacity: 0; } }
 
 /* ==========================================================================
    6. Баннер «хуки не подключены»
