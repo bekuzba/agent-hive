@@ -5,10 +5,12 @@ const fs = require('fs');
 
 const { paths } = require('./paths');
 const config = require('./config');
-const hooks = require('./hooks-installer');
+const providers = require('./providers');
+const claudeProvider = providers.get('claude');
+const hooks = claudeProvider.hooks;
 const { HookServer } = require('./server');
-const { readSessionsAsync } = require('./sessions');
-const { readLastReply } = require('./transcript');
+const readSessionsAsync = claudeProvider.sessions.discover;
+const readLastReply = claudeProvider.transcript.lastReply;
 const { WidgetState } = require('./state');
 const platform = require('./platform');
 const trayMod = require('./tray');
