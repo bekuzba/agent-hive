@@ -62,7 +62,7 @@ function watchRenderer(w, role) {
     logCrash('renderer-recover', `${role}: ${why}`);
     try { w.webContents.reload(); } catch {}
     w.webContents.once('did-finish-load', () => {
-      pushState();
+      lastPushed = ''; pushState();
       if (role === 'panel' && expanded) positionPanel(true, false);
       else if (role === 'orb' && expanded) send('mode', { expanded: true });
     });
@@ -479,12 +479,18 @@ function createTray() {
 // ---------- данные ----------
 
 let pushTimer = null;
+let lastPushed = '';
 function pushState() {
   if (pushTimer) return;
   pushTimer = setTimeout(() => {
     pushTimer = null;
-    send('state', buildState());
-  }, 30);
+    const st = buildState();
+    // Хуки шлют много событий, не меняющих видимое состояние: одинаковый снимок окнам не отправляем.
+    const key = JSON.stringify(st);
+    if (key === lastPushed) return;
+    lastPushed = key;
+    send('state', st);
+  }, 60);
 }
 
 // fs.existsSync на отключённом сетевом диске Windows блокирует главный поток на секунды, а buildState
