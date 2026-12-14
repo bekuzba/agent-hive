@@ -61,7 +61,7 @@
 .orb.is-idle::after { border-color: rgba(140,135,129,.55); }
 .orb.is-idle .orb__logo { opacity: .92; }
 
-.orb.is-working .orb__logo { animation: cw-spin var(--dur-spin) linear infinite; }
+.orb.is-working .orb__logo { animation: cw-buzz var(--dur-buzz) ease-in-out infinite; }   /* пчела «жужжит» вместо вращения */
 .orb.is-question::after { border-color: var(--c-question); }   /* B-07: кольцо статично и всегда видно */
 /* Пульс — отдельное расходящееся кольцо-«эхо» (::before); само кольцо не гаснет */
 .orb.is-question::before {
@@ -92,6 +92,7 @@
 .orb.is-done .orb__badge { color: var(--c-done); }      /* галочка зелёная на тёмном */
 
 @keyframes cw-spin  { to { transform: rotate(360deg); } }
+@keyframes cw-buzz  { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-2px) rotate(8deg); } }
 @keyframes cw-pulse {
   0%   { transform: scale(1);    opacity: 1; }
   70%  { transform: scale(1.18); opacity: 0; }
@@ -159,7 +160,7 @@
 }
 /* Вкладка статуса: логотип окрашен в общее состояние */
 .nav__status .nav__status-logo { width: 18px; height: 18px; color: var(--state-color); }
-.nav__status.is-working .nav__status-logo { animation: cw-spin var(--dur-spin) linear infinite; }
+.nav__status.is-working .nav__status-logo { animation: cw-buzz var(--dur-buzz) ease-in-out infinite; }
 .nav__status.is-question::before {               /* точка-сигнал вопроса */
   content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px;
   border-radius: 50%; background: var(--c-question); box-shadow: 0 0 0 2px var(--panel-bg-solid);
