@@ -6,23 +6,23 @@ const MODES = ['solo', 'delegate', 'pipeline', 'review'];
 
 const MODE_TEXT = {
   en: {
-    solo: ['Solo', 'Claude works alone, no delegation. Agents stay available if you call them by name.',
+    solo: ['Single Claude', 'Claude works alone, no delegation. Agents stay available if you call them by name.',
       'Work on tasks yourself. Use the agents below only when the user names one explicitly.'],
-    delegate: ['Orchestrator', 'The main session plans and hands each task to the best-matching agent, then checks the result.',
+    delegate: ['Main Claude leads', 'The main session plans and hands each task to the best-matching agent, then checks the result.',
       'Act as the orchestrator. Break the request into tasks, delegate each task to the agent whose description fits best, collect the results, check them against the request and report briefly. Do the work yourself only when no agent fits.'],
-    pipeline: ['Pipeline', 'Agents work in a chain, each one passes its result on to the next.',
+    pipeline: ['In a chain', 'Agents work in a chain, each one passes its result on to the next.',
       'Act as the orchestrator and run the agents as a pipeline in the order listed below. Pass each agent the previous result, do not skip a stage, and stop to ask the user if a stage fails.'],
-    review: ['Build + review', 'One agent builds, another one reviews before anything is reported as done.',
+    review: ['Build, then review', 'One agent builds, another one reviews before anything is reported as done.',
       'Delegate implementation to the agent that writes code. Before reporting done, send the result to a reviewing or testing agent and fix what it finds.'],
   },
   ru: {
-    solo: ['Сам', 'Claude работает один, без делегирования. Агентов можно позвать по имени.',
+    solo: ['Один Claude', 'Claude работает один, без делегирования. Агентов можно позвать по имени.',
       'Выполняй задачи сам. Агентов из списка ниже используй, только если пользователь назвал их явно.'],
-    delegate: ['Оркестратор', 'Основная сессия планирует, раздаёт задачи подходящим агентам и проверяет результат.',
+    delegate: ['Главный Claude', 'Основная сессия планирует, раздаёт задачи подходящим агентам и проверяет результат.',
       'Работай как оркестратор. Разбей запрос на задачи, каждую передай агенту, чьё описание подходит лучше всего, собери результаты, сверь их с запросом и коротко отчитайся. Делай сам, только если ни один агент не подходит.'],
-    pipeline: ['Конвейер', 'Агенты работают цепочкой: результат одного передаётся следующему.',
+    pipeline: ['По цепочке', 'Агенты работают цепочкой: результат одного передаётся следующему.',
       'Работай как оркестратор и запускай агентов конвейером в порядке списка ниже. Передавай каждому результат предыдущего, не пропускай этапы, а если этап не удался, остановись и спроси пользователя.'],
-    review: ['Сборка + проверка', 'Один агент делает, другой проверяет, и только потом «готово».',
+    review: ['Сделать и проверить', 'Один агент делает, другой проверяет, и только потом «готово».',
       'Реализацию поручай агенту, который пишет код. Перед отчётом «готово» отправь результат агенту-ревьюеру или тестировщику и исправь найденное.'],
   },
 };
