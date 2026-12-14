@@ -4,6 +4,9 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+- Plan usage above the sessions: how much of the 5-hour and weekly limit is used, with reset time. Opt-in (button in the panel or Settings): Hive adds a small `statusLine` to `~/.claude/settings.json` that forwards Claude Code's `rate_limits` to the local server and keeps your existing status line working. Pro/Max plans only; disconnecting restores the file.
+
 ### Changed
 - Session helpers (subagents) now show inside their own session: a count chip on the row and a short list under it (3 newest + "+N more"). The bottom "Agents" bar only appears for helpers whose session isn't in the list.
 

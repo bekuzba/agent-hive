@@ -257,5 +257,19 @@
   "q.yesSession": "本次会话内允许",
   "err.server": "Hive 无法启动本地服务，因此收不到 Claude 的提问。请关闭另一个 Hive 或重启应用。（{{reason}}）",
   "sd.helpersMore": "还有 {{count}} 个",
-  "sd.helpersCount": "会话子代理：{{count}}"
+  "sd.helpersCount": "会话子代理：{{count}}",
+  "usage.title": "套餐用量",
+  "usage.fiveHour": "5 小时",
+  "usage.sevenDay": "本周",
+  "usage.resetsIn": "{{time}}后重置",
+  "usage.unitD": "天",
+  "usage.unitH": "小时",
+  "usage.unitM": "分",
+  "usage.waiting": "等待 Claude 下一次回复以显示套餐用量…",
+  "usage.promo": "显示已使用的套餐额度",
+  "usage.connect": "连接",
+  "usage.disconnect": "断开",
+  "usage.hide": "隐藏",
+  "set.usage": "套餐用量",
+  "set.usageHint": "在 Claude Code 设置中添加一个小型 statusLine；现有状态栏仍然有效。仅限 Pro/Max 套餐。"
 }

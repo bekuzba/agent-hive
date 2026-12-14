@@ -6,6 +6,7 @@ const fs = require('fs');
 const { paths } = require('./paths');
 const config = require('./config');
 const hooks = require('./hooks-installer');
+const usageInst = require('./usage-installer');
 const { HookServer } = require('./server');
 const { readSessionsAsync } = require('./sessions');
 const { readLastReply } = require('./transcript');
@@ -89,6 +90,8 @@ let terminals = [];
 let claudeFound = null;        // null — ещё не проверяли, true/false — есть ли команда claude
 let claudeWatch = null;        // таймер ожидания установки Claude Code
 let hooksInfo = { status: 'none', error: null };
+let usageInfo = { status: 'none', error: null };   // statusLine для лимита плана подключён?
+let usageData = null;                              // последний rate_limits от Claude Code
 let serverError = null;
 
 // Окно
@@ -525,6 +528,7 @@ function buildState() {
   return {
     ...snap,
     hooks: { ...hooksInfo, stats: state.stats },
+    usage: { status: usageInfo.status, error: usageInfo.error, data: usageInst.liveUsage(usageData) },
     serverError,
     prefs: {
       answerPermissions: prefs.answerPermissions,
@@ -549,6 +553,7 @@ function buildState() {
       checkUpdates: prefs.checkUpdates,
       notifBlocked,
       welcomeSeen: prefs.welcomeSeen,
+      usageHintDismissed: prefs.usageHintDismissed,
       hintsDismissed: prefs.hintsDismissed,
     },
     update: updater ? updater.snapshot() : { mode: 'off', status: 'idle', version: null },
@@ -601,13 +606,14 @@ function writeDiag() {
 }
 
 function refreshHooksStatus() {
-  const prev = JSON.stringify(hooksInfo);
+  const prev = JSON.stringify([hooksInfo, usageInfo]);
   hooksInfo = hooks.status(P);
+  usageInfo = usageInst.status(P);
   try {
     const st = JSON.parse(fs.readFileSync(P.installState, 'utf8'));
     hooksInfo.backup = st.backup || null;
   } catch { hooksInfo.backup = null; }
-  if (prev !== JSON.stringify(hooksInfo)) pushState();
+  if (prev !== JSON.stringify([hooksInfo, usageInfo])) pushState();
 }
 
 async function startServer() {
@@ -628,6 +634,10 @@ async function startServer() {
     serverError = `HTTP server failed to start: ${e.message}`;
   }
   server.on('event', (ev) => state.handleEvent(ev));
+  server.on('usage', (payload) => {
+    const u = usageInst.parseUsage(payload);
+    if (u) { usageData = u; pushState(); }
+  });
   server.on('permission', (p) => {
     state.addPermission(p);
     if (prefs.expandOnQuestion && !prefs.dnd) expand('question');
@@ -745,6 +755,18 @@ function registerIpc() {
     return hooksInfo;
   });
 
+  handle('usage-install', () => {
+    try { usageInst.install(P); } catch (e) { usageInfo = { status: 'error', error: e.message }; pushState(); throw e; }
+    refreshHooksStatus();
+    return usageInfo;
+  });
+  handle('usage-uninstall', () => {
+    try { usageInst.uninstall(P); } catch (e) { usageInfo = { status: 'error', error: e.message }; pushState(); throw e; }
+    usageData = null;
+    refreshHooksStatus();
+    return usageInfo;
+  });
+
   handle('set-pref', (key, value) => {
     switch (key) {
       case 'answerPermissions':
@@ -764,6 +786,7 @@ function registerIpc() {
       case 'soundDone': prefs.soundDone = !!value; break;
       case 'soundOnQuestion': prefs.soundOnQuestion = !!value; break;
       case 'welcomeSeen': prefs.welcomeSeen = !!value; break;
+      case 'usageHintDismissed': prefs.usageHintDismissed = !!value; break;
       case 'dismissHint':
         if (!config.LINUX_HINTS.includes(value)) return false;
         if (!prefs.hintsDismissed.includes(value)) prefs.hintsDismissed = [...prefs.hintsDismissed, value];

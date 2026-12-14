@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld('widget', {
   focusSession: (sessionId) => invoke('focus-session', sessionId),
   installHooks: () => invoke('hooks-install'),
   uninstallHooks: () => invoke('hooks-uninstall'),
+  installUsage: () => invoke('usage-install'),
+  uninstallUsage: () => invoke('usage-uninstall'),
   setPref: (k, v) => invoke('set-pref', k, v),
   teamPresets: (lang) => invoke('team-presets', lang),
   teamLoad: (o) => invoke('team-load', o),

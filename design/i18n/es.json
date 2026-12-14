@@ -265,5 +265,19 @@
   "q.yesSession": "Permitir en esta sesión",
   "err.server": "Hive no pudo iniciar su servidor local, así que las preguntas de Claude no llegarán. Cierra otra copia de Hive o reinicia la app. ({{reason}})",
   "sd.helpersMore": "+{{count}} más",
-  "sd.helpersCount": "Subagentes de la sesión: {{count}}"
+  "sd.helpersCount": "Subagentes de la sesión: {{count}}",
+  "usage.title": "Uso del plan",
+  "usage.fiveHour": "5 horas",
+  "usage.sevenDay": "Semana",
+  "usage.resetsIn": "se restablece en {{time}}",
+  "usage.unitD": "d",
+  "usage.unitH": "h",
+  "usage.unitM": "min",
+  "usage.waiting": "Esperando la próxima respuesta de Claude para mostrar el uso del plan…",
+  "usage.promo": "Mostrar cuánto del límite del plan se ha usado",
+  "usage.connect": "Conectar",
+  "usage.disconnect": "Desconectar",
+  "usage.hide": "Ocultar",
+  "set.usage": "Uso del plan",
+  "set.usageHint": "Añade una pequeña statusLine a los ajustes de Claude Code; tu línea de estado actual sigue funcionando. Solo planes Pro/Max."
 }

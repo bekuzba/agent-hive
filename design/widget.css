@@ -1156,3 +1156,20 @@
 .session-helper__desc { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .session-helper__time { font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .session-helpers__more { font-size: var(--fs-xs); color: var(--text-3); min-height: 18px; }
+
+/* ==========================================================================
+   Лимит плана над списком сессий (.usage)
+   Две тонкие полосы: окно 5 часов и неделя. Цвет: <70% зелёный, 70–89% янтарь, ≥90% красный.
+   ========================================================================== */
+.usage { display: flex; flex-direction: column; gap: 6px; padding: 8px var(--sp-3); margin-bottom: var(--sp-2);
+  border-radius: var(--r-md); background: var(--surface-1); }
+.usage__row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 34px auto; align-items: center; column-gap: var(--sp-2); font-size: var(--fs-xs); }
+.usage__label { color: var(--text-2); white-space: nowrap; }
+.usage__bar { height: 6px; border-radius: var(--r-full); background: var(--surface-3); overflow: hidden; }
+.usage__bar > i { display: block; height: 100%; border-radius: inherit; background: var(--c-working); transition: width var(--dur-slow) var(--ease-out); }
+.usage--warn .usage__bar > i, .usage__row--warn .usage__bar > i { background: var(--c-brand); }
+.usage__row--high .usage__bar > i { background: var(--c-danger); }
+.usage__pct { color: var(--text-1); font-weight: var(--fw-semibold); text-align: right; font-variant-numeric: tabular-nums; }
+.usage__reset { color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.usage__note { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-2); }
+.usage__note span { flex: 1; min-width: 0; }

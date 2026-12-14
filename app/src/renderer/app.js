@@ -40,6 +40,7 @@ const ui = {
   installing: false,       // терминал с установщиком Claude Code открыт, ждём появления claude
   installError: null,
   hooksBusy: false,
+  usageBusy: false,
   hooksError: null,
 };
 
@@ -511,6 +512,32 @@ function updateBanner() {
   return '';
 }
 
+// Лимит плана: данные идут из statusLine Claude Code (S.usage), только по явному подключению.
+function resetIn(ms) {
+  const m = Math.max(1, Math.round((ms - Date.now()) / 60000));
+  const d = Math.floor(m / 1440); const h = Math.floor((m % 1440) / 60); const mm = m % 60;
+  const u = (k) => t('usage.unit' + k);
+  return d ? `${d}${u('D')} ${h}${u('H')}` : h ? `${h}${u('H')} ${mm}${u('M')}` : `${mm}${u('M')}`;
+}
+function usageBlock() {
+  const u = S.usage;
+  if (!u || u.status === 'error') return '';
+  if (u.status !== 'installed') {
+    if (S.hooks.status !== 'installed' || (S.prefs && S.prefs.usageHintDismissed)) return '';
+    return `<div class="usage"><div class="usage__note">${icon('i-plug', 'icon icon--sm')}<span>${esc(t('usage.promo'))}</span>
+      <button class="btn btn--secondary btn--sm" data-act="install-usage" ${ui.usageBusy ? 'disabled' : ''}>${esc(t('usage.connect'))}</button>
+      <button class="btn btn--ghost btn--sm" data-act="dismiss-usage-hint">${esc(t('usage.hide'))}</button></div></div>`;
+  }
+  if (!u.data) return `<div class="usage"><div class="usage__note">${icon('i-plug', 'icon icon--sm')}<span>${esc(t('usage.waiting'))}</span></div></div>`;
+  const row = (label, w) => {
+    if (!w) return '';
+    const pct = Math.round(w.pct);
+    const cls = pct >= 90 ? ' usage__row--high' : pct >= 70 ? ' usage__row--warn' : '';
+    return `<div class="usage__row${cls}" role="img" aria-label="${esc(label)}: ${pct}%"><span class="usage__label">${esc(label)}</span><span class="usage__bar"><i style="width:${pct}%"></i></span><span class="usage__pct">${pct}%</span><span class="usage__reset">${w.resetsAt ? esc(t('usage.resetsIn', { time: resetIn(w.resetsAt) })) : ''}</span></div>`;
+  };
+  return `<div class="usage" title="${esc(t('usage.title'))}">${row(t('usage.fiveHour'), u.data.fiveHour)}${row(t('usage.sevenDay'), u.data.sevenDay)}</div>`;
+}
+
 function renderStatus() {
   const body = $('status-body');
   let html = '';
@@ -544,6 +571,7 @@ function renderStatus() {
   // Порядок: вопрос → работает → готово (в т.ч. только что просмотренное) → простой.
   const rank = (s) => (s.state === 'question' ? 0 : s.state === 'working' ? 1 : s.state === 'done' || s.recentDone ? 2 : 3);
   const sessions = [...S.sessions].sort((a, b) => rank(a) - rank(b) || (b.doneAt || b.since) - (a.doneAt || a.since));
+  html += usageBlock();
   if (sessions.length) {
     html += `<div class="section-label">${esc(t('section.sessions'))} <span class="section-label__count">${sessions.length}</span></div>`;
     html += `<ul class="session-list">${sessions.map(sessionRow).join('')}</ul>`;
@@ -828,6 +856,10 @@ function renderSettings() {
         <div class="setting-row__text"><div class="setting-row__label">${esc(t('set.hooks'))}</div>${hooksRow}</div>
         ${hooksBtn}
       </div>
+      ${S.hooks.status === 'installed' && S.usage ? `<div class="setting-row">
+        <div class="setting-row__text"><div class="setting-row__label">${esc(t('set.usage'))}</div><div class="setting-row__hint">${esc(t('set.usageHint'))}</div>${S.usage.status === 'error' ? `<div class="setting-row__status setting-row__status--error">${icon('i-alert', 'icon icon--xs')}${esc(String(S.usage.error || '').replace(/^\[badjson:\d+\]\s*/, ''))}</div>` : ''}</div>
+        <button class="btn btn--${S.usage.status === 'installed' ? 'secondary' : 'primary'} btn--sm" data-act="${S.usage.status === 'installed' ? 'uninstall-usage' : 'install-usage'}" ${ui.usageBusy ? 'disabled' : ''}>${esc(t(S.usage.status === 'installed' ? 'usage.disconnect' : 'usage.connect'))}</button>
+      </div>` : ''}
       <div class="setting-row">
         <div class="setting-row__text"><div class="setting-row__label">${esc(t('set.answerPermissions'))}</div><div class="setting-row__hint">${esc(t('set.answerPermissionsHint'))}</div></div>
         ${sw('answerPermissions', p.answerPermissions, t('set.answerPermissions'))}
@@ -997,6 +1029,11 @@ async function hooksAction(install) {
   } finally { ui.hooksBusy = false; render(); }
 }
 
+async function usageAction(install) {
+  ui.usageBusy = true; render();
+  try { await (install ? widget.installUsage() : widget.uninstallUsage()); } catch (e) { /* ошибка приходит в S.usage.error */ } finally { ui.usageBusy = false; render(); }
+}
+
 async function respond(id, act, opt) {
   ui.responded.set(id, act === 'terminal' ? 'term' : act);
   if (Number.isInteger(opt)) {
@@ -1116,6 +1153,9 @@ function onClick(e) {
     case 'dnd-off': S.prefs = { ...S.prefs, dnd: false }; widget.setPref('dnd', false); return render();
     case 'install-hooks': return hooksAction(true);
     case 'uninstall-hooks': return hooksAction(false);
+    case 'install-usage': return usageAction(true);
+    case 'uninstall-usage': return usageAction(false);
+    case 'dismiss-usage-hint': S.prefs = { ...S.prefs, usageHintDismissed: true }; widget.setPref('usageHintDismissed', true); return render();
     case 'focus-session': if (qa.dataset.sid) widget.focusSession(qa.dataset.sid).catch(() => {}); return;
     case 'pin': S.prefs = { ...S.prefs, pinned: !S.prefs.pinned }; widget.setPref('pinned', S.prefs.pinned); return render();
     case 'more': ui.showAllQuestions = true; return render();

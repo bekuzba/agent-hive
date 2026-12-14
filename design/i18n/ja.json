@@ -257,5 +257,19 @@
   "q.yesSession": "このセッションで許可",
   "err.server": "Hive がローカルサーバーを起動できなかったため、Claude の質問が届きません。別の Hive を閉じるか、アプリを再起動してください。（{{reason}}）",
   "sd.helpersMore": "他 {{count}} 件",
-  "sd.helpersCount": "セッションのサブエージェント: {{count}}"
+  "sd.helpersCount": "セッションのサブエージェント: {{count}}",
+  "usage.title": "プランの使用量",
+  "usage.fiveHour": "5時間",
+  "usage.sevenDay": "週",
+  "usage.resetsIn": "{{time}}後にリセット",
+  "usage.unitD": "日",
+  "usage.unitH": "時間",
+  "usage.unitM": "分",
+  "usage.waiting": "次の Claude の返信を待っています…",
+  "usage.promo": "プランの上限をどれだけ使ったか表示する",
+  "usage.connect": "接続",
+  "usage.disconnect": "切断",
+  "usage.hide": "非表示",
+  "set.usage": "プランの使用量",
+  "set.usageHint": "Claude Code の設定に小さな statusLine を追加します。現在のステータスラインはそのまま動作します。Pro/Max プランのみ。"
 }

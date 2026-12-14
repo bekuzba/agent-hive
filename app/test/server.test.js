@@ -169,3 +169,12 @@ test('команда хука: виджет выключен — код 0, пу�
   const r = await runHook(missing.event, '{}');
   assert.equal(r.code, 0);
 });
+
+test('/usage: 200 и данные statusLine в шину, без токена — 401', async (t) => {
+  const { s, port } = await startServer(t);
+  const got = new Promise((r) => s.once('usage', r));
+  const res = await post(port, '/usage', { rate_limits: { five_hour: { used_percentage: 12, resets_at: 1 } } });
+  assert.equal(res.status, 200);
+  assert.equal((await got).rate_limits.five_hour.used_percentage, 12);
+  assert.equal((await post(port, '/usage', {}, { token: 'bad' })).status, 401);
+});
