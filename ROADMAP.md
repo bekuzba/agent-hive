@@ -33,6 +33,11 @@ Overlay icon and panel, live status, sub-agents, permission cards, session detai
 - [x] Windows freeze hardening
 - [ ] Other agent CLIs (Codex, Gemini CLI) as providers
 
+## 0.5.0: Mascot and first run — released
+- [x] Bee mascot logo with state faces
+- [x] Onboarding wizard and plain-language UI
+- [x] Rendering performance fixes
+
 ## Later — ideas, not committed
 - Highlight actions that run suspiciously long (amber time after 5 minutes)
 - Show recently finished sub-agents greyed out for a couple of minutes

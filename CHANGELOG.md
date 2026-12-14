@@ -4,9 +4,17 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-14
+
+New mascot, a friendlier first run, and lighter rendering.
+
 ### Changed
-- New logo: a bee replaces the honeycomb glyph in the orb, the panel header and the app icon (tray icons unchanged for now).
+- New logo: a bee mascot head replaces the honeycomb glyph in the orb, panel header, app icon and tray icons. The orb shows the state with a face (idle, working, question, done, sleep).
+- Beginner-friendly UX: step-by-step onboarding wizard (checks Claude Code, connects hooks, verifies the connection), plain-language texts, permission cards that explain what Claude wants to do and offer "Allow in this session", and a safer Team tab (intro, advanced section, delete confirmation).
 - Team tab: all 19 agent templates now have detailed English instructions, and 19 new skill templates were added (30 in total).
+
+### Fixed
+- Lower CPU use: identical state updates are no longer sent to the windows, and the "working" pulse no longer animates box-shadow.
 
 ## [0.4.0] — 2026-12-10
 
