@@ -61,7 +61,7 @@
 .orb.is-idle::after { border-color: rgba(140,135,129,.55); }
 .orb.is-idle .orb__logo { opacity: .92; }
 
-.orb.is-working .orb__logo { animation: cw-buzz var(--dur-buzz) ease-in-out infinite; }   /* пчела «жужжит» вместо вращения */
+/* working: пчела не вращается — глаза бегают, усики быстро подёргиваются (см. блок «Пчела» ниже) */
 .orb.is-question::after { border-color: var(--c-question); }   /* B-07: кольцо статично и всегда видно */
 /* Пульс — отдельное расходящееся кольцо-«эхо» (::before); само кольцо не гаснет */
 .orb.is-question::before {
@@ -92,7 +92,19 @@
 .orb.is-done .orb__badge { color: var(--c-done); }      /* галочка зелёная на тёмном */
 
 @keyframes cw-spin  { to { transform: rotate(360deg); } }
-@keyframes cw-buzz  { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-2px) rotate(8deg); } }
+/* --- Пчела: моргание, взгляд, усики. Правила действуют внутри <use href="#logo">; состояние приходит через CSS-переменные --- */
+.bee-eye { transform-box: fill-box; transform-origin: center; animation: cw-blink 4.6s ease-in-out infinite; }
+.bee-eyes { animation: cw-look 1.1s ease-in-out infinite; animation-play-state: var(--bee-look, paused); }
+.bee-ant { transform-box: fill-box; animation-duration: var(--bee-ant-dur, 3.4s); animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
+.bee-ant--l { transform-origin: 100% 100%; animation-name: cw-ant-l; }
+.bee-ant--r { transform-origin: 0% 100%; animation-name: cw-ant-r; }
+.orb.is-working, .nav__status.is-working { --bee-look: running; --bee-ant-dur: .42s; }
+.orb.is-question { --bee-ant-dur: .9s; }
+@keyframes cw-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
+@keyframes cw-look  { 0%, 100% { transform: translateX(-1px); } 50% { transform: translateX(1px); } }
+@keyframes cw-ant-l { from { transform: rotate(-4deg); } to { transform: rotate(10deg); } }
+@keyframes cw-ant-r { from { transform: rotate(4deg); } to { transform: rotate(-10deg); } }
+@media (prefers-reduced-motion: reduce) { .bee-eye, .bee-eyes, .bee-ant { animation: none; } }
 @keyframes cw-pulse {
   0%   { transform: scale(1);    opacity: 1; }
   70%  { transform: scale(1.18); opacity: 0; }
@@ -160,7 +172,7 @@
 }
 /* Вкладка статуса: логотип окрашен в общее состояние */
 .nav__status .nav__status-logo { width: 18px; height: 18px; color: var(--state-color); }
-.nav__status.is-working .nav__status-logo { animation: cw-buzz var(--dur-buzz) ease-in-out infinite; }
+
 .nav__status.is-question::before {               /* точка-сигнал вопроса */
   content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px;
   border-radius: 50%; background: var(--c-question); box-shadow: 0 0 0 2px var(--panel-bg-solid);
