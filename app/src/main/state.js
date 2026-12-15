@@ -207,6 +207,7 @@ class WidgetState extends EventEmitter {
     this.stats.byName[name] = (this.stats.byName[name] || 0) + 1;
     if (!sid) return;
     const h = this._hs(sid, str(ev.cwd));
+    if (typeof ev.provider === 'string' && ev.provider) h.provider = ev.provider;
     const tool = str(ev.tool_name);
     const tuid = str(ev.tool_use_id);
     switch (name) {
@@ -328,11 +329,12 @@ class WidgetState extends EventEmitter {
     this.stats.permissions++;
     if (sid) {
       const h = this._hs(sid, str(payload.cwd));
+      if (typeof payload.provider === 'string' && payload.provider) h.provider = payload.provider;
       h.busy = true;
       this._clearInfoQuestions(sid);
     }
     this.questions.set(id, {
-      id, kind: 'permission', sessionId: sid, tool,
+      id, kind: 'permission', sessionId: sid, tool, provider: str(payload.provider) || 'claude',
       options: permissionOptions(payload.permission_suggestions),
       title: permissionTitle(tool), subject: describeTool(tool, payload.tool_input),
       createdAt: createdAt || Date.now(), expiresAt,
@@ -382,12 +384,13 @@ class WidgetState extends EventEmitter {
       id: sid || `pid:${f.pid}`,
       sessionId: sid,
       pid: f ? f.pid : null,
-      name: (f && f.name) || path.basename(cwd) || 'Claude Code',
+      name: (f && f.name) || path.basename(cwd) || ((h && h.provider === 'codex') ? 'Codex' : 'Claude Code'),
       cwd,
       entrypoint: f ? f.entrypoint : '',
       host: host || (f && f.entrypoint === 'claude-desktop' ? { label: null, kind: 'desktop' } : { label: null, kind: 'terminal' }),
       state,
       hooked: !!h,
+      provider: (h && h.provider) || 'claude',
       tool: tool ? { name: displayTool(tool.name), detail: tool.detail, startedAt: tool.startedAt } : null,
       waitingFor: qs.length ? (qs[0].kind === 'permission' ? 'permission' : 'answer') : null,
       waitingTool: qs.length ? displayTool(qs[0].tool) : null,
@@ -410,7 +413,7 @@ class WidgetState extends EventEmitter {
     const label = (sid) => { const s = byId.get(sid); return s ? s.name : (sid ? sid.slice(0, 8) : ''); };
     const questions = [...this.questions.values()]
       .sort((a, b) => (a.kind === 'permission' ? 0 : 1) - (b.kind === 'permission' ? 0 : 1) || a.createdAt - b.createdAt)
-      .map((q) => ({ ...q, tool: displayTool(q.tool), sessionName: label(q.sessionId), sessionCwd: (byId.get(q.sessionId) || {}).cwd || '' }));
+      .map((q) => ({ ...q, provider: q.provider || (byId.get(q.sessionId) || {}).provider || 'claude', tool: displayTool(q.tool), sessionName: label(q.sessionId), sessionCwd: (byId.get(q.sessionId) || {}).cwd || '' }));
     const agents = [...this.agents.values()]
       .sort((a, b) => a.startedAt - b.startedAt)
       .map((a) => ({ ...a, sessionName: label(a.sessionId) }));

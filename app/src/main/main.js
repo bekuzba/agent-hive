@@ -8,6 +8,7 @@ const config = require('./config');
 const providers = require('./providers');
 const claudeProvider = providers.get('claude');
 const hooks = claudeProvider.hooks;
+const codexProvider = providers.get('codex');
 const usageInst = require('./usage-installer');
 const { HookServer } = require('./server');
 const readSessionsAsync = claudeProvider.sessions.discover;
@@ -92,6 +93,7 @@ let terminals = [];
 let claudeFound = null;        // null — ещё не проверяли, true/false — есть ли команда claude
 let claudeWatch = null;        // таймер ожидания установки Claude Code
 let hooksInfo = { status: 'none', error: null };
+let codexInfo = { status: 'none', error: null };
 let usageInfo = { status: 'none', error: null };   // statusLine для лимита плана подключён?
 let usageData = null;                              // последний rate_limits от Claude Code
 let serverError = null;
@@ -530,6 +532,7 @@ function buildState() {
   return {
     ...snap,
     hooks: { ...hooksInfo, stats: state.stats },
+    codex: codexInfo,
     usage: { status: usageInfo.status, error: usageInfo.error, data: usageInst.liveUsage(usageData) },
     serverError,
     prefs: {
@@ -608,14 +611,15 @@ function writeDiag() {
 }
 
 function refreshHooksStatus() {
-  const prev = JSON.stringify([hooksInfo, usageInfo]);
+  const prev = JSON.stringify([hooksInfo, usageInfo, codexInfo]);
   hooksInfo = hooks.status(P);
+  codexInfo = codexProvider.hooks.status(P);
   usageInfo = usageInst.status(P);
   try {
     const st = JSON.parse(fs.readFileSync(P.installState, 'utf8'));
     hooksInfo.backup = st.backup || null;
   } catch { hooksInfo.backup = null; }
-  if (prev !== JSON.stringify([hooksInfo, usageInfo])) pushState();
+  if (prev !== JSON.stringify([hooksInfo, usageInfo, codexInfo])) pushState();
 }
 
 async function startServer() {
@@ -635,13 +639,13 @@ async function startServer() {
   } catch (e) {
     serverError = `HTTP server failed to start: ${e.message}`;
   }
-  server.on('event', (ev) => state.handleEvent(ev));
+  server.on('event', (ev) => state.handleEvent(providers.normalizeEvent(ev)));
   server.on('usage', (payload) => {
     const u = usageInst.parseUsage(payload);
     if (u) { usageData = u; pushState(); }
   });
   server.on('permission', (p) => {
-    state.addPermission(p);
+    state.addPermission({ ...p, payload: providers.normalizeEvent(p.payload) });
     if (prefs.expandOnQuestion && !prefs.dnd) expand('question');
   });
   server.on('permission-end', ({ id }) => state.removeQuestion(id));
@@ -755,6 +759,17 @@ function registerIpc() {
     try { hooks.uninstall(P); } catch (e) { hooksInfo = { status: 'error', error: e.message }; pushState(); throw e; }
     refreshHooksStatus();
     return hooksInfo;
+  });
+
+  handle('codex-install', () => {
+    try { codexProvider.hooks.install(P); } catch (e) { codexInfo = { status: 'error', error: e.message }; pushState(); throw e; }
+    refreshHooksStatus();
+    return codexInfo;
+  });
+  handle('codex-uninstall', () => {
+    try { codexProvider.hooks.uninstall(P); } catch (e) { codexInfo = { status: 'error', error: e.message }; pushState(); throw e; }
+    refreshHooksStatus();
+    return codexInfo;
   });
 
   handle('usage-install', () => {

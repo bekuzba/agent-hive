@@ -224,3 +224,15 @@ test('свежий хук важнее устаревшего статуса idl
   st.handleEvent({ hook_event_name: 'UserPromptSubmit', session_id: 's1', prompt: 'hi' });
   assert.equal(st.sessions()[0].state, 'working');
 });
+
+test('провайдер события попадает в строку сессии и карточку разрешения', () => {
+  const { WidgetState } = require('../src/main/state');
+  const s = new WidgetState();
+  s.handleEvent({ hook_event_name: 'SessionStart', session_id: 'cx1', cwd: '/Users/me/projects/shop-api', provider: 'codex' });
+  s.addPermission({ id: 'p1', payload: { session_id: 'cx1', tool_name: 'Bash', tool_input: { command: 'ls' }, provider: 'codex' }, expiresAt: Date.now() + 1000 });
+  const snap = s.snapshot();
+  assert.strictEqual(snap.sessions[0].provider, 'codex');
+  assert.strictEqual(snap.questions[0].provider, 'codex');
+  s.handleEvent({ hook_event_name: 'SessionStart', session_id: 'cl1', cwd: '/Users/me/p2' });
+  assert.strictEqual(s.snapshot().sessions.find((x) => x.sessionId === 'cl1').provider, 'claude');
+});

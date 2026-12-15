@@ -133,3 +133,8 @@ body.role-panel .panel { width: 100vw; height: 100vh; }
 .panel--compact .ux-step { padding: var(--sp-1) var(--sp-2); }
 
 .q-card__why { font-size: var(--fs-sm); color: var(--text-2); line-height: var(--lh-tight); margin-bottom: var(--sp-1); }
+
+/* Метка агента у сессии (Codex и др.). Цвета из макета «Hive: метки и цвета агентов». */
+.agent-tag { --ag: #9C948B; font-size: 11px; line-height: 1; padding: 3px 7px; border-radius: 99px; border: 1px solid var(--ag); color: var(--ag); white-space: nowrap; }
+.agent-tag--codex { --ag: #3FCF9B; }
+.agent-tag--gemini { --ag: #5B9BFF; }

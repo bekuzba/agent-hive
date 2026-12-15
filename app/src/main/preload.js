@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld('widget', {
   focusSession: (sessionId) => invoke('focus-session', sessionId),
   installHooks: () => invoke('hooks-install'),
   uninstallHooks: () => invoke('hooks-uninstall'),
+  installCodex: () => invoke('codex-install'),
+  uninstallCodex: () => invoke('codex-uninstall'),
   installUsage: () => invoke('usage-install'),
   uninstallUsage: () => invoke('usage-uninstall'),
   setPref: (k, v) => invoke('set-pref', k, v),

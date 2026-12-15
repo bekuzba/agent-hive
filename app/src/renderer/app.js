@@ -334,6 +334,26 @@ function helpersList(list) {
   return `<ul class="session-helpers" aria-label="${esc(t('sd.agents'))}">${rows}${more}</ul>`;
 }
 
+function agentTag(provider) {
+  return provider && provider !== 'claude' ? `<span class="agent-tag agent-tag--${esc(provider)}">${esc(agentName(provider))}</span>` : '';
+}
+const agentName = (provider) => (provider === 'codex' ? 'Codex' : 'Claude Code');
+
+function codexGroup() {
+  const c = S.codex || { status: 'none' };
+  const err = ui.codexError || (c.status === 'error' ? errText(c.error) : null);
+  const dis = ui.codexBusy ? 'disabled' : '';
+  const status = c.status === 'installed'
+    ? `<div class="setting-row__status"><span class="status-dot is-working" style="width:6px;height:6px;box-shadow:none;animation:none"></span>${esc(t('hooks.connected'))}</div><div class="setting-row__hint">${esc(t('codex.trustHint'))}</div>`
+    : err ? `<div class="setting-row__status setting-row__status--error">${icon('i-alert', 'icon icon--xs')}${esc(err)}</div>`
+    : `<div class="setting-row__status setting-row__status--off"><span class="status-dot is-idle" style="width:6px;height:6px"></span>${esc(c.status === 'partial' ? t('hooks.partial') : t('hooks.notConnected'))}</div><div class="setting-row__hint">${esc(t('codex.hint'))}</div>`;
+  const btn = c.status === 'installed'
+    ? `<button class="btn btn--secondary btn--sm" data-act="uninstall-codex" ${dis}>${esc(t('hooks.disconnect'))}</button>`
+    : `<button class="btn btn--${err ? 'secondary' : 'primary'} btn--sm" data-act="install-codex" ${dis}>${esc(t(err ? 'hooks.retry' : 'hooks.connect'))}</button>`;
+  return `<div class="section-label">Codex CLI</div>
+    <div class="settings-group"><div class="setting-row"><div class="setting-row__text"><div class="setting-row__label">${esc(t('codex.hooks'))}</div>${status}</div>${btn}</div></div>`;
+}
+
 function sessionRow(s) {
   const helpers = sessionHelpers(s);
   const mark = s.state === 'done' ? icon('i-check', 'icon done-mark') : `<span class="status-dot is-${s.state}"></span>`;
@@ -346,7 +366,7 @@ function sessionRow(s) {
       <span class="session-row__path" title="${esc(s.cwd)}">${esc(shortPath(s.cwd))}</span>
     </span>
     <span class="session-row__activity">${sessionActivity(s)}</span>
-    <span class="session-row__side">${helpersChip(helpers)}${hostChip(s)}${icon('i-chevron-down', 'icon session-row__chev')}</span>
+    <span class="session-row__side">${agentTag(s.provider)}${helpersChip(helpers)}${hostChip(s)}${icon('i-chevron-down', 'icon session-row__chev')}</span>
   </button>
   ${helpersList(helpers)}
   <div class="session-details" id="${did}" role="region" aria-label="${esc(s.name)}"><div class="session-details__inner">${open ? sessionDetails(s) : ''}</div></div></li>`;
@@ -389,7 +409,7 @@ function allowMenu(q) {
 
 function questionCard(q) {
   const answering = S.prefs.answerPermissions;
-  const src = `<span class="q-card__source" title="${esc(q.sessionName)} · ${esc(q.sessionCwd)}">${esc(q.sessionName)}</span>`;
+  const src = `<span class="q-card__source" title="${esc(q.sessionName)} · ${esc(q.sessionCwd)}">${q.provider && q.provider !== 'claude' ? `${esc(agentName(q.provider))} · ` : ''}${esc(q.sessionName)}</span>`;
   const subjCls = `q-card__subject${ui.expandedSubjects.has(q.id) ? ' q-card__subject--expanded' : ''}`;
   const subject = q.subject || (q.kind === 'notification' ? '' : '');
   const err = ui.errors.get(q.id);
@@ -881,6 +901,7 @@ function renderSettings() {
       </div>
     </div>
     ${panelGroup(p)}
+    ${codexGroup()}
     <div class="section-label">${esc(t('section.notifications'))}</div>
     <div class="settings-group">
       <div class="setting-row">
@@ -1040,6 +1061,11 @@ async function hooksAction(install) {
   } finally { ui.hooksBusy = false; render(); }
 }
 
+async function codexAction(install) {
+  ui.codexBusy = true; ui.codexError = null; render();
+  try { await (install ? widget.installCodex() : widget.uninstallCodex()); } catch (e) { ui.codexError = errText(e); } finally { ui.codexBusy = false; render(); }
+}
+
 async function usageAction(install) {
   ui.usageBusy = true; render();
   try { await (install ? widget.installUsage() : widget.uninstallUsage()); } catch (e) { /* ошибка приходит в S.usage.error */ } finally { ui.usageBusy = false; render(); }
@@ -1168,6 +1194,8 @@ function onClick(e) {
     case 'dnd-off': S.prefs = { ...S.prefs, dnd: false }; widget.setPref('dnd', false); return render();
     case 'install-hooks': return hooksAction(true);
     case 'uninstall-hooks': return hooksAction(false);
+    case 'install-codex': return codexAction(true);
+    case 'uninstall-codex': return codexAction(false);
     case 'install-usage': return usageAction(true);
     case 'uninstall-usage': return usageAction(false);
     case 'dismiss-usage-hint': S.prefs = { ...S.prefs, usageHintDismissed: true }; widget.setPref('usageHintDismissed', true); return render();
