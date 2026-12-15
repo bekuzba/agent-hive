@@ -35,6 +35,9 @@ const SESSIONS_POLL_MS = 1500;
 
 // Linux: прозрачные окна требуют ARGB-визуала (и композитора в оконном менеджере).
 if (IS_LINUX) app.commandLine.appendSwitch('enable-transparent-visuals');
+// Linux: нативный Wayland не даёт окну задавать свою позицию и отдаёт устаревшие координаты курсора — панель сразу
+// схлопывалась, перенос иконки не работал. Работаем через X11/XWayland; HIVE_OZONE_PLATFORM=wayland вернёт нативный режим.
+if (IS_LINUX) app.commandLine.appendSwitch('ozone-platform', process.env.HIVE_OZONE_PLATFORM || 'x11');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -159,6 +162,7 @@ function windowOptions(bounds, { focusable = !IS_WIN } = {}) {
     // Windows: иконка не берёт фокус. Панель всегда focusable: переключение setFocusable(true/false) на прозрачном
     // окне Windows оставляло его в состоянии «наведение работает, клики нет». Без активации её показывает showInactive().
     focusable,
+    icon: IS_LINUX ? path.join(__dirname, 'assets', 'icon.png') : undefined,
     acceptFirstMouse: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -434,6 +438,7 @@ function refreshTray() {
   if (st === trayState) return;
   trayState = st;
   tray.setImage(trayImage(st));
+  if (IS_LINUX) tray.setContextMenu(trayMenu());
 }
 
 function applyIconVisibility() {
@@ -479,7 +484,11 @@ function createTray() {
   trayState = 'idle';
   tray.setToolTip('Hive');
   tray.on('click', () => { if (expanded) collapse(); else expand('click'); });
-  tray.on('right-click', () => tray.popUpContextMenu(trayMenu()));
+  // Linux (SNI/AppIndicator) не шлёт right-click: меню задаётся через setContextMenu и обновляется при смене состояния.
+  if (IS_LINUX) {
+    tray.setContextMenu(trayMenu());
+    setInterval(() => { if (tray) tray.setContextMenu(trayMenu()); }, 5000).unref();
+  } else tray.on('right-click', () => tray.popUpContextMenu(trayMenu()));
   refreshTray();
 }
 
