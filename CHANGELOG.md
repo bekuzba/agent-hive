@@ -4,6 +4,11 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.5.3] — 2026-12-15
+
+### Fixed
+- Linux: the app runs through X11 (also under Wayland), so the window no longer closes right after opening and dragging works. The tray menu opens on right click, and the app icon is added in all sizes so it shows in the installed-apps menu. Not yet verified on a live Linux desktop.
+
 ## [0.5.2] — 2026-12-15
 
 ### Fixed
