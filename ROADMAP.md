@@ -38,6 +38,12 @@ Overlay icon and panel, live status, sub-agents, permission cards, session detai
 - [x] Onboarding wizard and plain-language UI
 - [x] Rendering performance fixes
 
+## 0.5.1: Plan usage and Codex groundwork — released
+- [x] Thought-bubble status on the mascot
+- [x] Helpers shown inside their sessions, plan usage bars
+- [x] Manual "Check now" for updates
+- [ ] Codex support beyond the first adapter (tested on a real Codex CLI)
+
 ## Later — ideas, not committed
 - Highlight actions that run suspiciously long (amber time after 5 minutes)
 - Show recently finished sub-agents greyed out for a couple of minutes
