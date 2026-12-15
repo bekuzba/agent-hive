@@ -4,6 +4,11 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.5.2] — 2026-12-15
+
+### Fixed
+- Sessions started in a JetBrains IDE terminal (IntelliJ IDEA, PhpStorm, Rider, Android Studio and others) are now labelled "JetBrains" instead of being mistaken for PowerShell.
+
 ## [0.5.1] — 2026-12-15
 
 Mascot thought bubbles, helpers inside sessions, plan usage bars, a manual update check, and groundwork for Codex.
