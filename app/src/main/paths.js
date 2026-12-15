@@ -22,6 +22,7 @@ function paths(base = claudeDir()) {
     installState: path.join(widget, 'install-state.json'),
     eventCurlrc: path.join(widget, 'claude-widget-event.curlrc'),
     permissionCurlrc: path.join(widget, 'claude-widget-permission.curlrc'),
+    usageCurlrc: path.join(widget, 'claude-widget-usage.curlrc'),
   };
 }
 

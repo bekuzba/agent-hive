@@ -36,6 +36,7 @@ const DEFAULT_PREFS = {
   soundOnQuestion: false,     // звук при вопросе (DEV-37)
   hotkey: 'Control+Shift+Space', // глобальное «открыть/закрыть панель»; '' — не назначено (DEV-23)
   hintsDismissed: [],         // закрытые подсказки Linux (D-21): wayland, tools, tray, compositor
+  usageHintDismissed: false,  // подсказка «показать лимит плана» закрыта
   welcomeSeen: false,         // карточка первого запуска закрыта (DEV-27)
   openMode: 'hover',          // hover — раскрытие наведением; click — только кликом по иконке
   iconSize: 'm',              // s / m / l
@@ -87,6 +88,7 @@ function loadPrefs(p = paths()) {
   prefs.soundOnQuestion = !!prefs.soundOnQuestion;
   prefs.soundDone = prefs.soundDone !== false;
   prefs.welcomeSeen = !!prefs.welcomeSeen;
+  prefs.usageHintDismissed = !!prefs.usageHintDismissed;
   prefs.hintsDismissed = Array.isArray(prefs.hintsDismissed) ? prefs.hintsDismissed.filter((k) => LINUX_HINTS.includes(k)) : [];
   if (typeof prefs.hotkey !== 'string' || prefs.hotkey.length > 60) prefs.hotkey = 'Control+Shift+Space';
   if (!Number.isFinite(prefs.hideUntil) || (prefs.hideUntil !== -1 && prefs.hideUntil < 0)) prefs.hideUntil = 0;
@@ -121,6 +123,7 @@ function writeCurlrcs(port, token, p = paths()) {
   fs.mkdirSync(p.widget, { recursive: true });
   const base = `http://127.0.0.1:${port}`;
   writeAtomic(p.eventCurlrc, curlrcText(`${base}/event`, token, 2, 1), 0o600);
+  writeAtomic(p.usageCurlrc, curlrcText(`${base}/usage`, token, 2, 1), 0o600);
   writeAtomic(p.permissionCurlrc,
     curlrcText(`${base}/permission`, token, PERMISSION_MAX_WAIT_S + 5, 1), 0o600);
 }

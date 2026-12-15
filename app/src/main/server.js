@@ -1,6 +1,7 @@
 'use strict';
 // Локальный HTTP-сервер для хуков Claude Code. Слушает только 127.0.0.1.
 //   POST /event       — событие хука; отвечаем сразу пустым 200.
+//   POST /usage       — JSON statusLine Claude Code (rate_limits); отвечаем пустым 200.
 //   POST /permission  — PermissionRequest; держим запрос до решения:
 //       allow / deny  — JSON hookSpecificOutput (формат из BRIEF);
 //       passthrough   — пустой ответ 200: Claude Code спросит в терминале как обычно.
@@ -76,7 +77,7 @@ class HookServer extends EventEmitter {
   _handle(req, res) {
     const url = (req.url || '').split('?')[0];
     const debug = this.debug && url === '/debug';
-    if (req.method !== 'POST' || (url !== '/event' && url !== '/permission' && !debug)) {
+    if (req.method !== 'POST' || (url !== '/event' && url !== '/usage' && url !== '/permission' && !debug)) {
       return this._reply(res, 404);
     }
     if (!safeEqual(req.headers[TOKEN_HEADER], this.token)) {
@@ -94,6 +95,11 @@ class HookServer extends EventEmitter {
       let payload = null;
       try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { payload = null; }
       if (debug) { this.emit('debug', payload || {}, (body) => this._reply(res, 200, JSON.stringify(body))); return; }
+      if (url === '/usage') {
+        this._reply(res, 200);
+        if (payload && typeof payload === 'object') this.emit('usage', payload);
+        return;
+      }
       if (url === '/event') {
         this._reply(res, 200);
         if (payload && typeof payload === 'object') this.emit('event', payload);

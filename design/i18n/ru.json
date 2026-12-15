@@ -279,5 +279,21 @@
   "q.why.openUrl": "Claude хочет открыть адрес:",
   "q.why.allowTool": "Claude хочет воспользоваться инструментом {{tool}}:",
   "q.yesSession": "Разрешить в этой сессии",
-  "err.server": "Hive не смог запустить локальный сервер, поэтому вопросы Claude не будут приходить. Закройте другую копию Hive или перезапустите приложение. ({{reason}})"
+  "err.server": "Hive не смог запустить локальный сервер, поэтому вопросы Claude не будут приходить. Закройте другую копию Hive или перезапустите приложение. ({{reason}})",
+  "sd.helpersMore": "+{{count}} ещё",
+  "sd.helpersCount": "Помощники сессии: {{count}}",
+  "usage.title": "Лимит плана",
+  "usage.fiveHour": "5 часов",
+  "usage.sevenDay": "Неделя",
+  "usage.resetsIn": "сброс через {{time}}",
+  "usage.unitD": "д",
+  "usage.unitH": "ч",
+  "usage.unitM": "м",
+  "usage.waiting": "Жду следующий ответ Claude, чтобы показать лимит плана…",
+  "usage.promo": "Показывать, сколько лимита плана использовано",
+  "usage.connect": "Подключить",
+  "usage.disconnect": "Отключить",
+  "usage.hide": "Скрыть",
+  "set.usage": "Лимит плана",
+  "set.usageHint": "Добавляет в настройки Claude Code небольшую statusLine; ваша текущая строка состояния продолжит работать. Только для планов Pro/Max."
 }

@@ -8,6 +8,10 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 - Orb status indicators: the session count, "?" and the done check now appear in a thought-bubble cloud above the mascot's head instead of a corner badge. The icon window is 16 px larger so the cloud is never clipped.
 - The mascot yawns after 10 minutes of idle (no sessions, not in Do Not Disturb).
 - New mascot faces: long wait (a working session with no news for 5+ minutes, shown with a dots cloud), error and "always allow" glasses. Error and glasses are in the design and CSS but not wired to data yet.
+### Added
+- Plan usage above the sessions: how much of the 5-hour and weekly limit is used, with reset time. Opt-in (button in the panel or Settings): Hive adds a small `statusLine` to `~/.claude/settings.json` that forwards Claude Code's `rate_limits` to the local server and keeps your existing status line working. Pro/Max plans only; disconnecting restores the file.
+
+- Session helpers (subagents) now show inside their own session: a count chip on the row and a short list under it (3 newest + "+N more"). The bottom "Agents" bar only appears for helpers whose session isn't in the list.
 
 ## [0.5.0] — 2026-12-14
 
