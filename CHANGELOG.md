@@ -4,6 +4,11 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.5.4] — 2026-12-15
+
+### Fixed
+- Background agents (helpers started in the background) no longer disappear from the session right after launch. Claude reports the launch as finished immediately, so Hive now keeps showing the helper until it really ends. Not yet verified on a live session.
+
 ## [0.5.3] — 2026-12-15
 
 ### Fixed

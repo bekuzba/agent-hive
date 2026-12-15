@@ -20,11 +20,11 @@ test('«О программе»: строки на всех языках', () =>
   }
 });
 
-test('упаковка: Hive, версия 0.5.3, артефакты и appId', () => {
+test('упаковка: Hive, версия 0.5.4, артефакты и appId', () => {
   const p = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   assert.equal(p.name, 'agent-hive');
   assert.equal(p.productName, 'Hive');
-  assert.equal(p.version, '0.5.3');
+  assert.equal(p.version, '0.5.4');
   assert.equal(p.build.appId, 'io.github.agenthive.hive');
   assert.equal(p.build.mac.artifactName, 'Hive-${version}.${ext}');
   assert.equal(p.build.nsis.artifactName, 'Hive-Setup-${version}.${ext}');
