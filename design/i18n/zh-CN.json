@@ -258,6 +258,8 @@
   "err.server": "Hive 无法启动本地服务，因此收不到 Claude 的提问。请关闭另一个 Hive 或重启应用。（{{reason}}）",
   "sd.helpersMore": "还有 {{count}} 个",
   "sd.helpersCount": "会话子代理：{{count}}",
+  "sd.timeline": "进度",
+  "sd.helperRunning": "运行中",
   "usage.title": "套餐用量",
   "usage.fiveHour": "5 小时",
   "usage.sevenDay": "本周",

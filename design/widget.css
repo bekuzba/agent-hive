@@ -1218,3 +1218,24 @@
 .usage__reset { color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .usage__note { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-2); }
 .usage__note span { flex: 1; min-width: 0; }
+
+/* ==========================================================================
+   Лента хода работы в раскрытой сессии (.tl): помощники — карточки сверху, ниже действия.
+   Вертикальная линия слева, у каждого события точка; работающее — зелёная.
+   ========================================================================== */
+.tl { list-style: none; margin: 0; padding: 0 0 0 14px; position: relative; display: flex; flex-direction: column; gap: 2px; }
+.tl::before { content: ""; position: absolute; left: 3px; top: 8px; bottom: 8px; width: 2px; background: var(--divider); border-radius: 2px; }
+.tl-ev { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; font-size: var(--fs-sm); }
+.tl-ev::before { content: ""; position: absolute; left: -14px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%;
+  background: var(--text-3); box-shadow: 0 0 0 2px var(--surface-2); }
+.tl-ev.is-run::before { background: var(--c-working); }
+.tl-ev__tool { font-weight: var(--fw-medium); color: var(--text-1); flex: none; }
+.tl-ev__arg { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-ev .session-row__time, .tl-ev .act-row__ago { margin-left: auto; }
+.tl-ev .code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-ev--agent { flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 8px; margin: 2px 0; border-radius: var(--r-sm); background: var(--surface-1); }
+.tl-ev--agent::before { top: 14px; margin-top: 0; }
+.tl-agent__head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tl-agent__head .spinner { width: 12px; height: 12px; border-width: 2px; border-color: rgba(63,185,122,.3); border-top-color: var(--c-working); flex: none; }
+.tl-agent__name { flex: 1; min-width: 0; font-weight: var(--fw-semibold); color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-agent__sub { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--text-3); }

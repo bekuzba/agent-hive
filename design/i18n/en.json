@@ -266,6 +266,8 @@
   "err.server": "Hive couldn't start its local server, so Claude's questions won't arrive. Close any other copy of Hive or restart the app. ({{reason}})",
   "sd.helpersMore": "+{{count}} more",
   "sd.helpersCount": "Session helpers: {{count}}",
+  "sd.timeline": "Progress",
+  "sd.helperRunning": "Running",
   "usage.title": "Plan usage",
   "usage.fiveHour": "5 hours",
   "usage.sevenDay": "Week",
