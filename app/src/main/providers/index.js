@@ -10,4 +10,10 @@ const get = (id) => REGISTRY[id] || REGISTRY[DEFAULT_ID];
 const list = () => Object.values(REGISTRY);
 const has = (id) => Object.prototype.hasOwnProperty.call(REGISTRY, id);
 
-module.exports = { get, list, has, DEFAULT_ID };
+// Событие/запрос от хука → общий вид (имена инструментов и пр.). Для claude ничего не меняется.
+const normalizeEvent = (payload) => {
+  const p = payload && typeof payload === 'object' ? get(payload.provider) : null;
+  return p && typeof p.normalize === 'function' ? p.normalize(payload) : payload;
+};
+
+module.exports = { get, list, has, normalizeEvent, DEFAULT_ID };

@@ -11,6 +11,9 @@
     // Подсказки Linux (D-21) — временные тексты разработчика; дизайнер переносит в design/i18n и переводит на es/zh-CN/ja.
     en: {
       'sd.reply': 'Claude\'s reply',
+      'codex.hooks': 'Hooks',
+      'codex.hint': 'Shows Codex sessions and lets you answer permission requests from Hive.',
+      'codex.trustHint': 'Codex asks once to trust new hooks: open /hooks in Codex and confirm.',
       'update.ready': 'Update {{version}} is available. Restart now?',
       'update.restart': 'Restart',
       'update.available': 'Version {{version}} is available',
@@ -92,6 +95,9 @@
     },
     ru: {
       'sd.reply': 'Ответ Claude',
+      'codex.hooks': 'Хуки',
+      'codex.hint': 'Показывает сессии Codex и позволяет отвечать на запросы разрешений из Hive.',
+      'codex.trustHint': 'Codex один раз попросит доверять новым хукам: откройте /hooks в Codex и подтвердите.',
       'update.ready': 'Доступно обновление {{version}}, перезапустить?',
       'update.restart': 'Перезапустить',
       'update.available': 'Доступна версия {{version}}',
@@ -173,6 +179,9 @@
     },
     es: {
       'sd.reply': 'Respuesta de Claude',
+      'codex.hooks': 'Hooks',
+      'codex.hint': 'Shows Codex sessions and lets you answer permission requests from Hive.',
+      'codex.trustHint': 'Codex asks once to trust new hooks: open /hooks in Codex and confirm.',
       'update.ready': 'Hay una actualización {{version}}. ¿Reiniciar ahora?',
       'update.restart': 'Reiniciar',
       'update.available': 'Versión {{version}} disponible',
@@ -254,6 +263,9 @@
     },
     'zh-CN': {
       'sd.reply': 'Claude 的回复',
+      'codex.hooks': 'Hooks',
+      'codex.hint': 'Shows Codex sessions and lets you answer permission requests from Hive.',
+      'codex.trustHint': 'Codex asks once to trust new hooks: open /hooks in Codex and confirm.',
       'update.ready': '有可用更新 {{version}}，现在重启吗？',
       'update.restart': '重启',
       'update.available': '有新版本 {{version}}',
@@ -335,6 +347,9 @@
     },
     ja: {
       'sd.reply': 'Claude の返信',
+      'codex.hooks': 'Hooks',
+      'codex.hint': 'Shows Codex sessions and lets you answer permission requests from Hive.',
+      'codex.trustHint': 'Codex asks once to trust new hooks: open /hooks in Codex and confirm.',
       'update.ready': 'アップデート {{version}} があります。再起動しますか？',
       'update.restart': '再起動',
       'update.available': 'バージョン {{version}} があります',
