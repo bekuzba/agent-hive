@@ -98,6 +98,18 @@ test('Windows: hostApp различает Windows Terminal и VS Code', async ()
   assert.equal(psQuote("a'b"), "'a''b'");
 });
 
+test('Windows: терминал внутри JetBrains определяется как IDE, а не PowerShell', async () => {
+  for (const exe of ['idea64.exe', 'phpstorm64.exe', 'studio64.exe', 'rider64.exe']) {
+    const table = new Map([
+      [5, { pid: 5, ppid: 4, name: 'claude.exe' }],
+      [4, { pid: 4, ppid: 3, name: 'powershell.exe' }],
+      [3, { pid: 3, ppid: 2, name: exe }],
+      [2, { pid: 2, ppid: 0, name: 'explorer.exe' }],
+    ]);
+    assert.deepEqual(await win32.hostApp(5, table), { label: 'JetBrains', kind: 'ide' }, exe);
+  }
+});
+
 test('Windows: % в пути папки удваивается в .bat', () => {
   assert.match(win32.cmdScript('C:\\100%\\p', ''), /cd \/d "C:\\100%%\\p"/);
 });

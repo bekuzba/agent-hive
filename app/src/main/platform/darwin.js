@@ -135,7 +135,7 @@ function guiOf(chain) {
 const HOST_LABELS = [
   [/^Terminal$/i, 'Terminal', 'terminal'], [/^iTerm/i, 'iTerm2', 'terminal'], [/^Warp/i, 'Warp', 'terminal'],
   [/^Ghostty/i, 'Ghostty', 'terminal'], [/^(Visual Studio )?Code/i, 'VS Code', 'vscode'], [/^Cursor/i, 'Cursor', 'vscode'],
-  [/^Windsurf/i, 'Windsurf', 'vscode'], [/^Claude$/i, 'Desktop', 'desktop'], [/^(IntelliJ|PyCharm|WebStorm|GoLand)/i, null, 'ide'],
+  [/^Windsurf/i, 'Windsurf', 'vscode'], [/^Claude$/i, 'Desktop', 'desktop'], [/^(IntelliJ|PyCharm|WebStorm|GoLand|CLion|Rider|PhpStorm|RubyMine|DataGrip|RustRover|Android Studio|Aqua|DataSpell|Fleet)/i, null, 'ide'],
 ];
 
 async function hostApp(pid, table) {

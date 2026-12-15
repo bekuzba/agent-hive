@@ -163,18 +163,22 @@ async function processTable() {
   return table;
 }
 
+// IDE от JetBrains: idea64.exe, pycharm64.exe, studio64.exe (Android Studio), fleet.exe и т.д.
+const JETBRAINS_EXE = /^(idea|pycharm|webstorm|goland|clion|rider|phpstorm|rubymine|datagrip|rustrover|studio|aqua|dataspell|fleet)(64)?\.exe$/i;
+
 const HOST_LABELS = [
   [/^WindowsTerminal\.exe$/i, 'Windows Terminal', 'terminal'], [/^Code\.exe$/i, 'VS Code', 'vscode'],
   [/^Cursor\.exe$/i, 'Cursor', 'vscode'], [/^Windsurf\.exe$/i, 'Windsurf', 'vscode'],
   [/^(pwsh|powershell)\.exe$/i, 'PowerShell', 'terminal'], [/^cmd\.exe$/i, 'cmd', 'terminal'],
-  [/^(idea64|pycharm64|webstorm64|goland64)\.exe$/i, 'JetBrains', 'ide'],
+  [JETBRAINS_EXE, 'JetBrains', 'ide'],
 ];
 
 async function hostApp(pid, table) {
   const t = table || await processTable();
   const chain = ancestors(t, pid).slice(1);
-  // Сначала ищем «главные» хосты (IDE, Windows Terminal), затем оболочки.
-  for (const [re, label, kind] of HOST_LABELS.slice(0, 4)) if (chain.some((p) => re.test(p.name))) return { label, kind };
+  // Сначала «главные» хосты (IDE, Windows Terminal), затем оболочки: терминал внутри
+  // JetBrains запускает powershell/cmd, и без этого сессия подписывалась бы «PowerShell».
+  for (const [re, label, kind] of HOST_LABELS.slice(0, 4).concat([[JETBRAINS_EXE, 'JetBrains', 'ide']])) if (chain.some((p) => re.test(p.name))) return { label, kind };
   for (const p of chain) for (const [re, label, kind] of HOST_LABELS) if (re.test(p.name)) return { label, kind };
   return null;
 }
@@ -224,7 +228,7 @@ async function activateSession(pid) {
 
 module.exports = {
   TERMINALS, detectTerminals, launchTerminal, psScript, cmdScript, psInstallScript, cmdInstallScript, activateScript,
-  processTable, hostApp, activateSession, encodePs,
+  processTable, hostApp, activateSession, encodePs, HOST_LABELS,
 };
 
 // Типичные места установки claude: нативный установщик (.local\\bin), npm (%APPDATA%\\npm).

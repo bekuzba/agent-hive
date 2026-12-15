@@ -93,3 +93,14 @@ test('Linux: hostApp находит терминал и IDE вверх по де
   assert.deepEqual(await linux.hostApp(4, table), { label: 'GNOME Terminal', kind: 'terminal' });
   assert.equal(await linux.hostApp(5, table), null);
 });
+
+test('Linux: PhpStorm и Rider распознаются как JetBrains', async () => {
+  const table = new Map([
+    [3, { pid: 3, ppid: 2, name: 'claude' }], [2, { pid: 2, ppid: 1, name: 'phpstorm' }], [1, { pid: 1, ppid: 0, name: 'init' }],
+  ]);
+  assert.deepEqual(await linux.hostApp(3, table), { label: 'JetBrains', kind: 'ide' });
+});
+
+test('Linux: isJetBrainsTerminal без доступа к /proc возвращает false', () => {
+  assert.equal(linux.isJetBrainsTerminal(999999999), false);
+});

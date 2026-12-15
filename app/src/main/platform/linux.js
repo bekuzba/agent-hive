@@ -137,8 +137,15 @@ const HOST_LABELS = [
   [/^alacritty$/i, 'Alacritty', 'terminal'], [/^xterm$/i, 'xterm', 'terminal'], [/^(wezterm|wezterm-gui)$/i, 'WezTerm', 'terminal'],
   [/^(xfce4-terminal|tilix|terminator|foot|ptyxis|ghostty|tmux.*)$/i, null, 'terminal'],
   [/^(code|code-insiders|codium)$/i, 'VS Code', 'vscode'], [/^cursor$/i, 'Cursor', 'vscode'], [/^windsurf$/i, 'Windsurf', 'vscode'],
-  [/^(idea|pycharm|webstorm|goland|clion|rider)/i, 'JetBrains', 'ide'],
+  [/^(idea|pycharm|webstorm|goland|clion|rider|phpstorm|rubymine|datagrip|rustrover|studio|aqua|dataspell|fleet)/i, 'JetBrains', 'ide'],
 ];
+
+function isJetBrainsTerminal(pid) {
+  try {
+    const env = fs.readFileSync(`/proc/${Number(pid)}/environ`, 'utf8');
+    return /(?:^|\0)TERMINAL_EMULATOR=JetBrains-JediTerm(?:\0|$)/.test(env);
+  } catch { return false; }
+}
 
 async function hostApp(pid, table) {
   const t = table || await processTable();
@@ -146,6 +153,9 @@ async function hostApp(pid, table) {
   for (const p of chain) {
     for (const [re, label, kind] of HOST_LABELS) if (re.test(p.name)) return { label: label || p.name, kind };
   }
+  // Терминал JetBrains живёт внутри процесса java (comm = «java»), имя IDE по нему не узнать,
+  // но встроенный терминал выставляет TERMINAL_EMULATOR=JetBrains-JediTerm.
+  if (isJetBrainsTerminal(pid)) return { label: 'JetBrains', kind: 'ide' };
   return null;
 }
 
@@ -264,6 +274,6 @@ function setAutostart(enabled, execPath = process.env.APPIMAGE || process.execPa
 module.exports = {
   autostartFile, autostartEntry, getAutostart, setAutostart,
   TERMINALS, detectTerminals, launchTerminal, terminalCommand, launchScript, installScript,
-  processTable, hostApp, activateSession, parseWmctrl, windowIdOf,
+  processTable, hostApp, isJetBrainsTerminal, activateSession, parseWmctrl, windowIdOf,
   sessionType, envHints, toolsStatus, which, findClaude, claudeCandidates,
 };
