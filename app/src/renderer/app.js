@@ -928,6 +928,10 @@ function renderSettings() {
         <div class="setting-row__text"><div class="setting-row__label">${esc(t('set.checkUpdates'))}</div><div class="setting-row__hint">${esc(t(S.update && S.update.mode === 'auto' ? 'set.checkUpdatesHintAuto' : 'set.checkUpdatesHint'))}</div></div>
         ${sw('checkUpdates', p.checkUpdates, t('set.checkUpdates'))}
       </div>
+      <div class="setting-row">
+        <div class="setting-row__text"><div class="setting-row__label">${esc(t('update.check.now'))}</div>${ui.updateCheck ? `<div class="setting-row__hint" role="status">${esc(t('update.check.' + ui.updateCheck))}</div>` : ''}</div>
+        <button class="btn btn--secondary btn--sm" data-act="update-check"${ui.updateCheck === 'busy' ? ' disabled' : ''}>${esc(t(ui.updateCheck === 'busy' ? 'update.check.busy' : 'update.check.now'))}</button>
+      </div>
       <div class="setting-row"><div class="setting-row__text"><div class="setting-row__label">${esc(t('about.license'))}</div></div><button class="btn btn--ghost btn--sm" data-act="open-link" data-link="license">MIT</button></div>
       <button class="setting-row setting-row--link" data-act="donate-open"><div class="setting-row__text"><div class="setting-row__label">${esc(t('about.donate'))}</div></div>${icon('i-chevron-right', 'icon icon--sm')}</button>
     </div>
@@ -1144,6 +1148,10 @@ function onClick(e) {
   if (!qa) return;
   switch (qa.dataset.act) {
     case 'hotkey-record': ui.hotkeyRec = true; ui.hotkeyErr = null; return render();
+    case 'update-check':
+      ui.updateCheck = 'busy'; render();
+      widget.updateCheck().then((r) => { ui.updateCheck = ['uptodate', 'error', 'available', 'downloading', 'ready'].includes(r) ? r : null; render(); }).catch(() => { ui.updateCheck = 'error'; render(); });
+      return;
     case 'update-install': widget.updateInstall(); return;
     case 'update-download': widget.updateDownload(); return;
     case 'update-dismiss': S.update = { ...S.update, status: 'idle', version: null }; widget.updateDismiss(); return render();
