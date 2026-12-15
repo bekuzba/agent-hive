@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('widget', {
   resetPosition: () => invoke('reset-position'),
   playSound: () => invoke('play-sound'),
   openLink: (key) => invoke('open-link', key),
+  updateCheck: () => invoke('update-check'),
   updateInstall: () => invoke('update-install'),
   updateDownload: () => invoke('update-download'),
   updateDismiss: () => invoke('update-dismiss'),

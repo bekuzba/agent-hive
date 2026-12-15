@@ -101,10 +101,13 @@ class Updater {
   }
 
   // Ничего не бросает: сеть может быть недоступна.
-  async check() {
-    if (this.mode === 'off' || this.checking) return;
-    if (this.d.isEnabled && !this.d.isEnabled()) return;
-    if (['ready', 'downloading'].includes(this.info.status)) return;
+  // manual=true — нажата кнопка «Проверить»: тумблер не учитываем и возвращаем итог
+  // ('uptodate' | 'available' | 'downloading' | 'ready' | 'error' | 'busy' | 'off').
+  async check(manual = false) {
+    if (this.mode === 'off') return 'off';
+    if (this.checking) return 'busy';
+    if (!manual && this.d.isEnabled && !this.d.isEnabled()) return 'off';
+    if (['ready', 'downloading'].includes(this.info.status)) return manual ? this.info.status : 'busy';
     this.checking = true;
     try {
       if (this.mode === 'auto') {
@@ -119,6 +122,8 @@ class Updater {
     } catch {
       if (this.info.status !== 'ready') this._set({ status: 'error', version: null });
     } finally { this.checking = false; }
+    const st = this.info.status;
+    return st === 'idle' ? 'uptodate' : st;
   }
 
   // «Перезапустить»: только когда обновление скачано

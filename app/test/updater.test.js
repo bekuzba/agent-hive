@@ -154,3 +154,11 @@ test('конфигурация сборки: GitHub как провайдер, �
   assert.match(wf, /app\/dist\/latest\*\.yml/);
   assert.match(wf, /app\/dist\/\*\.blockmap/);
 });
+
+test('ручная проверка: работает при выключенном тумблере и возвращает итог', async () => {
+  const mk = (tag, ok = true) => new U.Updater({ mode: 'notify', currentVersion: '0.3.0', isEnabled: () => false, fetch: mkFetch({ tag_name: tag }, ok, ok ? 200 : 500) });
+  assert.equal(await mk('v0.3.0').check(), 'off');            // фоновая проверка уважает тумблер
+  assert.equal(await mk('v0.3.0').check(true), 'uptodate');
+  assert.equal(await mk('v0.4.0').check(true), 'available');
+  assert.equal(await mk('v0.4.0', false).check(true), 'error');
+});

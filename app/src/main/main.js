@@ -878,6 +878,7 @@ function registerIpc() {
     const url = key === 'sponsors' ? links.donate.sponsors : ['repo', 'license', 'claudeDocs'].includes(key) ? links[key] : null;
     if (url && /^https:\/\//.test(url)) return shell.openExternal(url);
   });
+  handle('update-check', () => updater ? updater.check(true) : 'off');
   handle('update-install', () => updater ? updater.install() : false);
   handle('update-download', () => {   // страницу релиза строит updater из проверенной версии, адрес из renderer не берётся
     const url = updater && updater.downloadUrl();
