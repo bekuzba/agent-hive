@@ -236,3 +236,14 @@ test('провайдер события попадает в строку сес�
   s.handleEvent({ hook_event_name: 'SessionStart', session_id: 'cl1', cwd: '/Users/me/p2' });
   assert.strictEqual(s.snapshot().sessions.find((x) => x.sessionId === 'cl1').provider, 'claude');
 });
+
+test('фоновый агент без SubagentStart не пропадает после PostToolUse', () => {
+  const st = new WidgetState();
+  st.handleEvent({ hook_event_name: 'PreToolUse', session_id: 's1', tool_name: 'Agent', tool_use_id: 't1', tool_input: { description: 'design', subagent_type: 'figma-designer', run_in_background: true } });
+  st.handleEvent({ hook_event_name: 'PostToolUse', session_id: 's1', tool_name: 'Agent', tool_use_id: 't1', tool_input: { run_in_background: true }, tool_response: 'Async agent launched successfully. agentId: abc123' });
+  assert.equal(st.snapshot().agents.length, 1);
+  st.handleEvent({ hook_event_name: 'SubagentStart', session_id: 's1', agent_id: 'abc123', agent_type: 'figma-designer' });
+  assert.equal(st.snapshot().agents.length, 1);
+  st.handleEvent({ hook_event_name: 'SubagentStop', session_id: 's1', agent_id: 'abc123', agent_type: 'figma-designer' });
+  assert.equal(st.snapshot().agents.length, 0);
+});

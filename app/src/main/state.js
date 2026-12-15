@@ -10,6 +10,20 @@ const AGENT_TOOLS = new Set(['Task', 'Agent']);
 const QUESTION_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode']);
 const HOOK_ONLY_TTL_MS = 30 * 60 * 1000;   // сессия без файла живёт, пока шлёт события
 const HOOK_BUSY_TTL_MS = 10 * 60 * 1000;
+// Фоновый запуск: tool_input.run_in_background или ответ вида «Async agent launched … agentId: …».
+function isBackgroundLaunch(ev) {
+  const ti = ev.tool_input || {};
+  if (ti.run_in_background === true) return true;
+  const r = ev.tool_response;
+  if (r && typeof r === 'object' && (r.isAsync === true || r.status === 'async_launched')) return true;
+  return /async agent launched|running in (the )?background/i.test(typeof r === 'string' ? r : JSON.stringify(r || ''));
+}
+function launchedAgentId(r) {
+  if (r && typeof r === 'object' && typeof r.agentId === 'string') return r.agentId;
+  const m = /agentId:\s*([\w-]+)/.exec(typeof r === 'string' ? r : JSON.stringify(r || ''));
+  return m ? m[1] : '';
+}
+
 const AGENT_TTL_MS = 3 * 60 * 60 * 1000;
 const ACTIONS_KEPT = 20;    // кольцевой буфер действий на сессию (AC-12)
 const ACTIONS_SHOWN = 5;
@@ -254,7 +268,15 @@ class WidgetState extends EventEmitter {
       case 'PostToolUseFailure':
         // Фоновый агент: PostToolUse приходит сразу после запуска, а работает он дальше —
         // если SubagentStart уже привязан к карточке, убирает её только SubagentStop.
-        if (tuid && this.agents.has(tuid) && !this.agents.get(tuid).agentId) this.agents.delete(tuid);
+        if (tuid && this.agents.has(tuid)) {
+          const a = this.agents.get(tuid);
+          if (isBackgroundLaunch(ev)) {
+            // запуск в фоне: хук SubagentStart может прийти позже или вовсе не прийти — карточку не убираем
+            a.background = true;
+            const rid = launchedAgentId(ev.tool_response);
+            if (rid && !a.agentId) a.agentId = rid;
+          } else if (!a.agentId) this.agents.delete(tuid);
+        }
         this._actionEnd(sid, tuid, tool, ev.hook_event_name !== 'PostToolUseFailure' && !isErrorResponse(ev.tool_response));
         for (const [id, q] of this.questions) if (q.toolUseId && q.toolUseId === tuid) this.questions.delete(id);
         if (h.tool && (!tuid || h.tool.toolUseId === tuid)) h.tool = null;
@@ -285,7 +307,8 @@ class WidgetState extends EventEmitter {
         if (!aid) break;
         const type = str(ev.agent_type) || 'general-purpose';
         // привязать к карточке из PreToolUse (та же сессия, ещё без agent_id), иначе завести новую
-        let a = [...this.agents.values()].find((x) => x.sessionId === sid && !x.agentId);
+        let a = [...this.agents.values()].find((x) => x.sessionId === sid && x.agentId === aid)
+          || [...this.agents.values()].find((x) => x.sessionId === sid && !x.agentId);
         if (!a) {
           a = { id: aid, sessionId: sid, description: '', startedAt: Date.now() };
           this.agents.set(aid, a);
