@@ -202,7 +202,7 @@ function createWindow() {
     collapse();
   }, 120));
   // Windows: окна могут перекрыть другие topmost-окна — периодически возвращаем наверх.
-  if (IS_WIN) setInterval(() => { for (const w of [win, pwin]) if (w && !w.isDestroyed() && w.isVisible()) w.setAlwaysOnTop(true, 'screen-saver'); }, 5000).unref();
+  if (IS_WIN) setInterval(() => { if (drag || resizing) return; for (const w of [win, pwin]) if (w && !w.isDestroyed() && w.isVisible()) w.setAlwaysOnTop(true, 'screen-saver'); }, 5000).unref();
 }
 
 function send(channel, payload) {
@@ -339,8 +339,10 @@ function resizeStart(edge) {
   const startBounds = { ...panelBounds };
   const d = screen.getDisplayNearestPoint({ x: startBounds.x + 1, y: startBounds.y + 1 });
   resizing = { edge, startCursor: screen.getCursorScreenPoint(), startBounds, workArea: d.workArea, timer: null };
+  resizing.startedAt = Date.now();
   resizing.timer = setInterval(() => {
     if (!resizing || !pwin) return;
+    if (Date.now() - resizing.startedAt > 60000) { resizeEnd(); return; }
     const c = screen.getCursorScreenPoint();
     const b = resizeBounds(resizing.startBounds, resizing.edge, c.x - resizing.startCursor.x, c.y - resizing.startCursor.y, resizing.workArea);
     panelBounds = b;
@@ -366,9 +368,14 @@ function resizeEnd() {
 // mousedown/up, позицию ведёт main по курсору (одинаково на macOS и Windows, не мешает hover/click).
 function dragStart() {
   if (!win) return;
-  drag = { startCursor: screen.getCursorScreenPoint(), startPos: { ...orbPos }, moved: false, timer: null };
+  // Потерянный mouseup (смена окна, перехват topmost на Windows) оставлял прежний drag и его таймер живыми.
+  if (drag) { clearInterval(drag.timer); drag = null; }
+  drag = { startedAt: Date.now(), startCursor: screen.getCursorScreenPoint(), startPos: { ...orbPos }, moved: false, timer: null };
   drag.timer = setInterval(() => {
     if (!drag || !win) return;
+    // Предохранитель: mouseup так и не пришёл — сбрасываем перетаскивание, иначе hover и клики «замирают».
+    if (!drag.moved && Date.now() - drag.startedAt > 3000) { clearInterval(drag.timer); drag = null; return; }
+    if (drag.moved && Date.now() - drag.startedAt > 60000) { clearInterval(drag.timer); drag = null; return; }
     const c = screen.getCursorScreenPoint();
     const dx = c.x - drag.startCursor.x; const dy = c.y - drag.startCursor.y;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;

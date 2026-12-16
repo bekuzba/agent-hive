@@ -1287,6 +1287,8 @@ function setupOrb() {
   const end = () => widget.dragEnd();
   orb.addEventListener('pointerup', end);
   orb.addEventListener('pointercancel', end);
+  // Захват указателя потерян (окно сменилось, Windows перехватил мышь) — mouseup не придёт, завершаем сами.
+  orb.addEventListener('lostpointercapture', end);
   orb.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') widget.toggle(); });
 }
 
