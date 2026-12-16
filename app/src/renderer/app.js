@@ -281,7 +281,7 @@ function sessionDetails(s) {
   const uptime = s.startedAt
     ? `<span class="sd-meta__uptime">${esc(t('sd.startedAgo', { time: '\u0000' })).replace('\u0000', `<span data-ago="${s.startedAt}"></span>`)}</span>`
     : '';
-  const meta = `<div class="sd-meta"><span class="sd-meta__path">${esc(s.cwd)}</span>${uptime}</div>`;
+  const meta = `<div class="sd-meta"><span class="sd-meta__path" title="${esc(s.cwd)}">${esc(shortPath(s.cwd))}</span>${uptime}</div>`;
   const openBtn = `<div class="sd-actions"><button class="btn btn--secondary btn--sm" data-act="focus-session" data-sid="${esc(s.sessionId || '')}">${icon('i-open', 'icon icon--sm')}${esc(t('sd.openWindow'))}</button></div>`;
   if (!s.hooked) {
     return meta
@@ -295,26 +295,25 @@ function sessionDetails(s) {
   if (s.prompt) {
     html += `<div class="sd-block"><div class="sd-label">${esc(t('sd.lastPrompt'))}</div><div class="sd-prompt" title="${esc(promptText(s.prompt, s.promptFrom))}">${esc(promptText(s.prompt, s.promptFrom))}</div></div>`;
   }
-  if (s.tool) {
-    const arg = s.tool.detail ? `<span class="code" title="${esc(s.tool.detail)}">${esc(actArg(s.tool.detail, s.cwd))}</span>` : '';
-    html += `<div class="sd-block"><div class="sd-label">${esc(t('sd.now'))}</div><div class="sd-now"><span class="chip chip--tool">${esc(s.tool.name)}</span>${arg}<span class="session-row__time" data-ago="${s.tool.startedAt}"></span></div></div>`;
+  const helpers = sessionHelpers(s);
+  const events = [];
+  for (const h of helpers) {
+    events.push(`<li class="tl-ev tl-ev--agent is-run"><div class="tl-agent__head"><span class="spinner"></span><span class="tl-agent__name" title="${esc(h.description || h.type)}">${esc(h.description || h.type)}</span><span class="session-row__time" data-mss="${h.startedAt}"></span></div><div class="tl-agent__sub"><span class="chip">${esc(h.type)}</span><span>${esc(t('sd.helperRunning'))}</span></div></li>`);
   }
-  const acts = (s.actions || []).map((x) => {
+  if (s.tool && !(helpers.length && /^(Agent|Task)$/.test(s.tool.name))) {
+    const arg = s.tool.detail ? `<span class="code" title="${esc(s.tool.detail)}">${esc(actArg(s.tool.detail, s.cwd))}</span>` : '';
+    events.push(`<li class="tl-ev is-run"><span class="chip chip--tool">${esc(s.tool.name)}</span>${arg}<span class="session-row__time" data-ago-suffix="${s.tool.startedAt}"></span><span class="spinner act-row__status"></span></li>`);
+  }
+  for (const x of (s.actions || [])) {
     const arg = actArg(x.detail, s.cwd);
     let status;
     if (x.ok == null) status = '<span class="spinner act-row__status"></span>';
     else if (x.ok) status = `<svg class="icon act-row__status act-row__status--ok" aria-label="${esc(t('sd.ok'))}"><use href="#i-check"/></svg>`;
     else status = `<svg class="icon act-row__status act-row__status--fail" aria-label="${esc(t('sd.failed'))}"><use href="#i-x"/></svg>`;
     const title = `${x.tool}${arg ? ` · ${arg}` : ''}`;
-    return `<li class="act-row" data-title="${esc(title)}">${icon(ACT_ICONS[x.tool] || 'i-code', 'icon act-row__icon')}<span class="act-row__arg"><b>${esc(x.tool)}</b>${esc(arg)}</span><span class="act-row__ago" data-ago-suffix="${x.startedAt}"></span>${status}</li>`;
-  }).join('');
-  html += `<div class="sd-block"><div class="sd-label">${esc(t('sd.recent'))}</div>${acts ? `<ul class="act-list">${acts}</ul>` : `<div class="sd-meta__uptime">${esc(t('sd.noActions'))}</div>`}</div>`;
-  const agents = S.agents.filter((x) => x.sessionId === s.sessionId);
-  if (agents.length) {
-    html += `<div class="sd-block"><div class="sd-label">${esc(t('sd.agents'))} <span class="section-label__count">${agents.length}</span></div>`
-      + agents.map((x) => `<div class="sd-agent"><span class="chip">${esc(x.type)}</span><span class="sd-agent__desc" title="${esc(x.description)}">${esc(x.description)}</span><span class="session-row__time" data-mss="${x.startedAt}"></span></div>`).join('')
-      + '</div>';
+    events.push(`<li class="tl-ev" data-title="${esc(title)}"><b class="tl-ev__tool">${esc(x.tool)}</b><span class="tl-ev__arg">${esc(arg)}</span><span class="act-row__ago" data-ago-suffix="${x.startedAt}"></span>${status}</li>`);
   }
+  html += `<div class="sd-block"><div class="sd-label">${esc(t('sd.timeline'))}</div>${events.length ? `<ul class="tl">${events.join('')}</ul>` : `<div class="sd-meta__uptime">${esc(t('sd.noActions'))}</div>`}</div>`;
   return html + openBtn;
 }
 
@@ -368,7 +367,6 @@ function sessionRow(s) {
     <span class="session-row__activity">${sessionActivity(s)}</span>
     <span class="session-row__side">${agentTag(s.provider)}${helpersChip(helpers)}${hostChip(s)}${icon('i-chevron-down', 'icon session-row__chev')}</span>
   </button>
-  ${helpersList(helpers)}
   <div class="session-details" id="${did}" role="region" aria-label="${esc(s.name)}"><div class="session-details__inner">${open ? sessionDetails(s) : ''}</div></div></li>`;
 }
 

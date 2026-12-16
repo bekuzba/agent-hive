@@ -258,6 +258,8 @@
   "err.server": "Hive がローカルサーバーを起動できなかったため、Claude の質問が届きません。別の Hive を閉じるか、アプリを再起動してください。（{{reason}}）",
   "sd.helpersMore": "他 {{count}} 件",
   "sd.helpersCount": "セッションのサブエージェント: {{count}}",
+  "sd.timeline": "進行状況",
+  "sd.helperRunning": "実行中",
   "usage.title": "プランの使用量",
   "usage.fiveHour": "5時間",
   "usage.sevenDay": "週",

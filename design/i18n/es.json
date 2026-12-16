@@ -266,6 +266,8 @@
   "err.server": "Hive no pudo iniciar su servidor local, así que las preguntas de Claude no llegarán. Cierra otra copia de Hive o reinicia la app. ({{reason}})",
   "sd.helpersMore": "+{{count}} más",
   "sd.helpersCount": "Subagentes de la sesión: {{count}}",
+  "sd.timeline": "Progreso",
+  "sd.helperRunning": "En curso",
   "usage.title": "Uso del plan",
   "usage.fiveHour": "5 horas",
   "usage.sevenDay": "Semana",
