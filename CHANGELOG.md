@@ -4,6 +4,11 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.5.5] — 2026-12-16
+
+### Fixed
+- Windows: the icon could get stuck in drag mode when a mouse button release was lost, freezing the window. The drag now ends reliably. Not yet verified on a live machine; if it still freezes, send `~/.claude/widget/crash.log` and `diag.json`.
+
 ## [0.5.4] — 2026-12-15
 
 ### Fixed
