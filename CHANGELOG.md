@@ -4,6 +4,11 @@ All notable changes are listed here. Format based on [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.5.6] — 2026-12-16
+
+### Changed
+- Session card: one "Progress" timeline replaces the separate "Now", "Recent actions" and "Agents" blocks. Running helpers and the current tool sit at the top, followed by recent actions. The folder path is shortened (full path on hover). Not yet reviewed in a live window.
+
 ## [0.5.5] — 2026-12-16
 
 ### Fixed
